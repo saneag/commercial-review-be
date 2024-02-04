@@ -38,10 +38,9 @@ namespace Intercon.Infrastructure.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("FullDescription")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("LogoId")
+                    b.Property<int?>("LogoId")
                         .HasColumnType("int");
 
                     b.Property<int>("OwnerId")
@@ -225,9 +224,7 @@ namespace Intercon.Infrastructure.Migrations
                 {
                     b.HasOne("Intercon.Domain.Entities.Image", "Logo")
                         .WithMany()
-                        .HasForeignKey("LogoId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("LogoId");
 
                     b.HasOne("Intercon.Domain.Entities.User", "Owner")
                         .WithOne("Business")
