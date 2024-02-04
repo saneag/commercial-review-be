@@ -1,6 +1,4 @@
-﻿using Intercon.Domain;
-
-namespace Intercon.Application.DataTransferObjects.User;
+﻿namespace Intercon.Application.DataTransferObjects.User;
 
 public record CreateUserDto
 {
