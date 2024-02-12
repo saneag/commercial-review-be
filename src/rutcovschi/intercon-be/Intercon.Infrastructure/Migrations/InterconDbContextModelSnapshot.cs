@@ -128,16 +128,10 @@ namespace Intercon.Infrastructure.Migrations
 
             modelBuilder.Entity("Intercon.Domain.Entities.Review", b =>
                 {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
+                    b.Property<int>("BusinessId")
                         .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<int>("AuthorId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("BusinessId")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("CreateDate")
@@ -147,7 +141,6 @@ namespace Intercon.Infrastructure.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("ReviewText")
-                        .IsRequired()
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
@@ -157,12 +150,9 @@ namespace Intercon.Infrastructure.Migrations
                     b.Property<bool>("WasEdited")
                         .HasColumnType("bit");
 
-                    b.HasKey("Id");
+                    b.HasKey("BusinessId", "AuthorId");
 
-                    b.HasIndex("BusinessId");
-
-                    b.HasIndex("AuthorId", "BusinessId")
-                        .IsUnique();
+                    b.HasIndex("AuthorId");
 
                     b.ToTable("Reviews");
                 });
