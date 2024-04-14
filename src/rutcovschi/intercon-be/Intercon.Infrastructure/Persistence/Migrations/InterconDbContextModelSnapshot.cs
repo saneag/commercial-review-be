@@ -92,6 +92,43 @@ namespace Intercon.Infrastructure.Persistence.Migrations
                     b.ToTable("Businesses");
                 });
 
+            modelBuilder.Entity("Intercon.Domain.Entities.Comment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AuthorId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("BusinessId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreateDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ReviewId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("UpdateDate")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorId");
+
+                    b.HasIndex("BusinessId", "ReviewId");
+
+                    b.ToTable("Comments");
+                });
+
             modelBuilder.Entity("Intercon.Domain.Entities.FileData", b =>
                 {
                     b.Property<int>("Id")
@@ -528,10 +565,37 @@ namespace Intercon.Infrastructure.Persistence.Migrations
                     b.Navigation("Owner");
                 });
 
+            modelBuilder.Entity("Intercon.Domain.Entities.Comment", b =>
+                {
+                    b.HasOne("Intercon.Domain.Entities.User", "Author")
+                        .WithMany("Comments")
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Intercon.Domain.Entities.Business", "Business")
+                        .WithMany()
+                        .HasForeignKey("BusinessId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Intercon.Domain.Entities.Review", "Review")
+                        .WithMany("Comments")
+                        .HasForeignKey("BusinessId", "ReviewId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Author");
+
+                    b.Navigation("Business");
+
+                    b.Navigation("Review");
+                });
+
             modelBuilder.Entity("Intercon.Domain.Entities.FileData", b =>
                 {
                     b.HasOne("Intercon.Domain.Entities.Business", null)
-                        .WithMany("Images")
+                        .WithMany("ProfileImages")
                         .HasForeignKey("BusinessId");
                 });
 
@@ -639,15 +703,22 @@ namespace Intercon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Intercon.Domain.Entities.Business", b =>
                 {
-                    b.Navigation("Images");
+                    b.Navigation("ProfileImages");
 
                     b.Navigation("Reviews");
+                });
+
+            modelBuilder.Entity("Intercon.Domain.Entities.Review", b =>
+                {
+                    b.Navigation("Comments");
                 });
 
             modelBuilder.Entity("Intercon.Domain.Entities.User", b =>
                 {
                     b.Navigation("Business")
                         .IsRequired();
+
+                    b.Navigation("Comments");
 
                     b.Navigation("Reviews");
                 });
