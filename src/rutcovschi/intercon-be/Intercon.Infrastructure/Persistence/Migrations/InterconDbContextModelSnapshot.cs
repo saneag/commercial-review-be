@@ -184,6 +184,9 @@ namespace Intercon.Infrastructure.Persistence.Migrations
                     b.Property<int>("AuthorId")
                         .HasColumnType("int");
 
+                    b.Property<long>("CommentsCount")
+                        .HasColumnType("bigint");
+
                     b.Property<DateTime>("CreateDate")
                         .HasColumnType("datetime2");
 
