@@ -106,10 +106,10 @@ namespace Intercon.Infrastructure.Persistence.Migrations
                     b.Property<int>("BusinessId")
                         .HasColumnType("int");
 
-                    b.Property<DateTime>("CreateDate")
+                    b.Property<DateTime>("CreatedDate")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("ReviewId")
+                    b.Property<int>("ReviewAuthorId")
                         .HasColumnType("int");
 
                     b.Property<string>("Text")
@@ -117,14 +117,14 @@ namespace Intercon.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
-                    b.Property<DateTime>("UpdateDate")
+                    b.Property<DateTime>("UpdatedDate")
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
 
                     b.HasIndex("AuthorId");
 
-                    b.HasIndex("BusinessId", "ReviewId");
+                    b.HasIndex("BusinessId", "ReviewAuthorId");
 
                     b.ToTable("Comments");
                 });
@@ -581,7 +581,7 @@ namespace Intercon.Infrastructure.Persistence.Migrations
 
                     b.HasOne("Intercon.Domain.Entities.Review", "Review")
                         .WithMany("Comments")
-                        .HasForeignKey("BusinessId", "ReviewId")
+                        .HasForeignKey("BusinessId", "ReviewAuthorId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
