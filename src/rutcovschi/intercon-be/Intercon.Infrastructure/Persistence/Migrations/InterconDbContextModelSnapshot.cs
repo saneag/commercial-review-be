@@ -106,6 +106,9 @@ namespace Intercon.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<bool>("IsCommentOfBusinessOwner")
+                        .HasColumnType("bit");
+
                     b.Property<int>("ReviewAuthorId")
                         .HasColumnType("int");
 
@@ -222,7 +225,7 @@ namespace Intercon.Infrastructure.Persistence.Migrations
                     b.Property<int>("Grade")
                         .HasColumnType("int");
 
-                    b.Property<int>("Like")
+                    b.Property<int>("Recommendation")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
                         .HasDefaultValue(0);
