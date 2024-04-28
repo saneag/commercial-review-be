@@ -1,5 +1,5 @@
-﻿using Intercon.Domain.ComplexTypes;
-using Intercon.Domain.Enums;
+﻿using Intercon.Application.DataTransferObjects.Files;
+using Intercon.Domain.ComplexTypes;
 
 namespace Intercon.Application.DataTransferObjects.Business;
 
@@ -11,7 +11,7 @@ public record BusinessDetailsDto(
     string? FullDescription,
     float Rating,
     string? LogoPath,
-    IEnumerable<string> PhotoGallery,
+    IEnumerable<BusinessGalleryPhotoDto> GalleryPhotos,
     Address Address,
     uint ReviewsCount,
     int Category);
