@@ -588,9 +588,11 @@ namespace Intercon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Intercon.Domain.Entities.FileData", b =>
                 {
-                    b.HasOne("Intercon.Domain.Entities.Business", null)
-                        .WithMany("ProfileImages")
+                    b.HasOne("Intercon.Domain.Entities.Business", "Business")
+                        .WithMany("PhotoGallery")
                         .HasForeignKey("BusinessId");
+
+                    b.Navigation("Business");
                 });
 
             modelBuilder.Entity("Intercon.Domain.Entities.RefreshToken", b =>
@@ -697,7 +699,7 @@ namespace Intercon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Intercon.Domain.Entities.Business", b =>
                 {
-                    b.Navigation("ProfileImages");
+                    b.Navigation("PhotoGallery");
 
                     b.Navigation("Reviews");
                 });
