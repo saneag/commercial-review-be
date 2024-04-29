@@ -151,6 +151,32 @@ namespace Intercon.Infrastructure.Persistence.Migrations
                     b.ToTable("DataFiles");
                 });
 
+            modelBuilder.Entity("Intercon.Domain.Entities.PerformanceLog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("EndTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<TimeSpan>("RequestDuration")
+                        .HasColumnType("time");
+
+                    b.Property<string>("RequestName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("StartTime")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PerformanceLogs");
+                });
+
             modelBuilder.Entity("Intercon.Domain.Entities.RefreshToken", b =>
                 {
                     b.Property<int>("Id")
@@ -589,7 +615,7 @@ namespace Intercon.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Intercon.Domain.Entities.FileData", b =>
                 {
                     b.HasOne("Intercon.Domain.Entities.Business", "Business")
-                        .WithMany("PhotoGallery")
+                        .WithMany("GalleryPhotos")
                         .HasForeignKey("BusinessId");
 
                     b.Navigation("Business");
@@ -699,7 +725,7 @@ namespace Intercon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Intercon.Domain.Entities.Business", b =>
                 {
-                    b.Navigation("PhotoGallery");
+                    b.Navigation("GalleryPhotos");
 
                     b.Navigation("Reviews");
                 });
