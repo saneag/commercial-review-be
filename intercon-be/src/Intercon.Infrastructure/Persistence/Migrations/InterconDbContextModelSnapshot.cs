@@ -129,6 +129,36 @@ namespace Intercon.Infrastructure.Persistence.Migrations
                     b.ToTable("Comments");
                 });
 
+            modelBuilder.Entity("Intercon.Domain.Entities.CommentLike", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CommentId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("UpdatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("CommentId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("CommentLikes");
+                });
+
             modelBuilder.Entity("Intercon.Domain.Entities.FileData", b =>
                 {
                     b.Property<int>("Id")
@@ -268,6 +298,39 @@ namespace Intercon.Infrastructure.Persistence.Migrations
                     b.HasIndex("AuthorId");
 
                     b.ToTable("Reviews");
+                });
+
+            modelBuilder.Entity("Intercon.Domain.Entities.ReviewLike", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BusinessId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ReviewAuthorId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("BusinessId", "ReviewAuthorId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("ReviewLikes");
                 });
 
             modelBuilder.Entity("Intercon.Domain.Entities.User", b =>
@@ -485,7 +548,7 @@ namespace Intercon.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("[UserName] IS NOT NULL");
 
-                    b.ToTable("Users", (string)null);
+                    b.ToTable("IdentityUser");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<int>", b =>
@@ -612,6 +675,25 @@ namespace Intercon.Infrastructure.Persistence.Migrations
                     b.Navigation("Review");
                 });
 
+            modelBuilder.Entity("Intercon.Domain.Entities.CommentLike", b =>
+                {
+                    b.HasOne("Intercon.Domain.Entities.Comment", "Comment")
+                        .WithMany("Likes")
+                        .HasForeignKey("CommentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Intercon.Domain.Entities.User", "User")
+                        .WithMany("CommentLikes")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Comment");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Intercon.Domain.Entities.FileData", b =>
                 {
                     b.HasOne("Intercon.Domain.Entities.Business", "Business")
@@ -660,6 +742,25 @@ namespace Intercon.Infrastructure.Persistence.Migrations
                     b.Navigation("Author");
 
                     b.Navigation("Business");
+                });
+
+            modelBuilder.Entity("Intercon.Domain.Entities.ReviewLike", b =>
+                {
+                    b.HasOne("Intercon.Domain.Entities.User", "User")
+                        .WithMany("ReviewLikes")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Intercon.Domain.Entities.Review", "Review")
+                        .WithMany("Likes")
+                        .HasForeignKey("BusinessId", "ReviewAuthorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Review");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Intercon.Domain.Entities.User", b =>
@@ -730,9 +831,16 @@ namespace Intercon.Infrastructure.Persistence.Migrations
                     b.Navigation("Reviews");
                 });
 
+            modelBuilder.Entity("Intercon.Domain.Entities.Comment", b =>
+                {
+                    b.Navigation("Likes");
+                });
+
             modelBuilder.Entity("Intercon.Domain.Entities.Review", b =>
                 {
                     b.Navigation("Comments");
+
+                    b.Navigation("Likes");
                 });
 
             modelBuilder.Entity("Intercon.Domain.Entities.User", b =>
@@ -740,7 +848,11 @@ namespace Intercon.Infrastructure.Persistence.Migrations
                     b.Navigation("Business")
                         .IsRequired();
 
+                    b.Navigation("CommentLikes");
+
                     b.Navigation("Comments");
+
+                    b.Navigation("ReviewLikes");
 
                     b.Navigation("Reviews");
                 });
