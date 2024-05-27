@@ -192,6 +192,9 @@ namespace Intercon.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("EndTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<bool>("IsSuccess")
+                        .HasColumnType("bit");
+
                     b.Property<TimeSpan>("RequestDuration")
                         .HasColumnType("time");
 
