@@ -1,0 +1,33 @@
+name: commercial-review
+services:
+  migrate:
+    build: .
+    env_file: .env
+    command: ["--migrate"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    networks: [home-apps]
+  api:
+    build: .
+    env_file: .env
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    ports: ["127.0.0.1:${BACKEND_PORT:-5007}:8080"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["uploads_data:/app/uploads", "data_protection:/root/.aspnet/DataProtection-Keys"]
+    networks:
+      home-apps:
+        aliases: [commercial-review-api]
+  frontend:
+    build: ../ComercialReview
+    restart: unless-stopped
+    ports: ["127.0.0.1:${FRONTEND_PORT:-5006}:3000"]
+    networks: [home-apps]
+    depends_on: [api]
+networks:
+  home-apps:
+    external: true
+volumes:
+  uploads_data:
+  data_protection:

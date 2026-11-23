@@ -19,7 +19,21 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
+if (args.Contains("--migrate"))
+{
+    app.EnsureDatabaseCreated();
+    return;
+}
+
+var uploads = Path.Combine(AppContext.BaseDirectory, "uploads");
+Directory.CreateDirectory(uploads);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(uploads),
+    RequestPath = "/uploads"
+});
+app.MapGet("/health", async (Intercon.Infrastructure.Persistence.InterconDbContext db) =>
+    await db.Database.CanConnectAsync() ? Results.Ok(new { status = "ok" }) : Results.StatusCode(503));
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 

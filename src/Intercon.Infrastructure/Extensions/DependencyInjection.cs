@@ -18,7 +18,7 @@ public static class DependencyInjection
 
         services.AddDbContext<InterconDbContext>(options =>
         {
-            options.UseSqlServer(configuration.GetConnectionString("DefaultConnection"));
+            options.UseNpgsql(configuration.GetConnectionString("DefaultConnection"));
 
         });
 

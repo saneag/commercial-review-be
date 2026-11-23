@@ -1,0 +1,7 @@
+.git
+**/bin
+**/obj
+tests
+legacy-sqlserver-migrations
+.env*
+**/uploads
