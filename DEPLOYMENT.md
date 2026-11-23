@@ -20,6 +20,13 @@ The Cloudflare URL changes when deployed. After a server reboot run the launcher
 again to restore the transient tunnel. The installed wrapper calls the checkout's
 launcher so future script changes take effect.
 
+Tunnel creation can retry automatically after a Cloudflare API timeout. The
+launcher waits up to 120 seconds and follows the current service invocation to
+find its website URL. DNS caches can take a few more minutes to see a new name.
+First builds on the server's mechanical disk are slow; cached builds reuse the
+dependency layers. Database connection timeouts and pool limits can be set in
+the private connection string (`Timeout=60;Command Timeout=120;Maximum Pool Size=10`).
+
 ## Files and services
 
 - Backend: `/home/alex/commercial-review/commercial-review-be`

@@ -11,6 +11,15 @@ launcher = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(launcher)
 
 class LauncherTests(unittest.TestCase):
+    def test_tunnel_retry_uses_new_invocation_and_ignores_api_error_url(self):
+        first, second = 'a' * 32, 'b' * 32
+        url = 'https://example-public-website-test.trycloudflare.com'
+        with patch.object(launcher.subprocess, 'check_output', side_effect=[
+            first, 'failed: https://api.trycloudflare.com/tunnel', second, url,
+        ]) as output, patch.object(launcher.time, 'sleep'):
+            self.assertEqual(launcher.wait_tunnel_url(), url)
+            self.assertIn('_SYSTEMD_INVOCATION_ID=' + second, output.call_args.args[0])
+
     def test_skips_reserved_docker_port(self):
         with socket.socket() as sock:
             sock.bind(('127.0.0.1', 0))
