@@ -25,14 +25,12 @@ def pull_sources():
         owner = repository.stat().st_uid
         if os.geteuid() == 0 and owner != 0:
             command = ['runuser', '-u', pwd.getpwuid(owner).pw_name, '--', *command]
-        dirty = subprocess.check_output(
-            [*command, 'status', '--porcelain', '--untracked-files=no'], text=True)
-        if dirty.strip():
-            raise RuntimeError(f'Commit or restore tracked local changes before deploying: {repository}')
         commands.append(command)
     for command in commands:
-        subprocess.run([*command, 'pull', '--ff-only'], check=True,
-                       env={**os.environ, 'GIT_TERMINAL_PROMPT': '0'})
+        git_env = {**os.environ, 'GIT_TERMINAL_PROMPT': '0'}
+        subprocess.run([*command, 'fetch', '--prune', 'origin'], check=True, env=git_env)
+        subprocess.run([*command, 'checkout', '--force', '-B', 'main', 'origin/main'], check=True, env=git_env)
+        subprocess.run([*command, 'reset', '--hard', 'origin/main'], check=True, env=git_env)
 
 
 def build_metadata(repositories=None):
@@ -150,7 +148,6 @@ def main():
     subprocess.run(['docker', 'compose', 'stop', 'frontend', 'api'], check=True)
     frontend, backend = find_pair(args.base, docker_reserved_ports())
     env = {**build_env, 'FRONTEND_PORT': str(frontend), 'BACKEND_PORT': str(backend)}
-    print(f'Starting frontend on {frontend}, backend on {backend}', flush=True)
     subprocess.run(['docker', 'compose', 'up', '-d', '--wait', '--wait-timeout', '180'], env=env, check=True)
     import urllib.request
     for attempt in range(90):
@@ -164,12 +161,8 @@ def main():
         raise RuntimeError('API health check failed; inspect docker compose logs api')
     # Refresh the frontend proxy after recreating the API.
     subprocess.run(['docker', 'compose', 'restart', 'frontend'], env=env, check=True)
-    subprocess.run(['docker', 'compose', 'ps'], env=env, check=True)
-    print(f'Frontend: http://127.0.0.1:{frontend}/')
-    print(f'Backend:  http://127.0.0.1:{backend}/api/users/identity (401 without a token is expected)')
-    print(f'Cloudflare Tunnel origin: http://127.0.0.1:{frontend} -> https://intercon.sanea.dev')
     # start_tunnel(frontend)  # Temporary quick tunnel; replaced by the named tunnel.
-    print('Use this script again to select ports; existing containers retain their ports across reboots.')
+    print('Commercial Review: https://intercon.sanea.dev')
 
 
 if __name__ == '__main__':

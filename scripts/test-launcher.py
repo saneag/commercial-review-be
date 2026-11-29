@@ -29,17 +29,17 @@ class LauncherTests(unittest.TestCase):
                 self.assertGreater(front, occupied + 1)
                 self.assertEqual(back, front + 1)
 
-    def test_preflights_both_repositories_before_any_pull(self):
+    def test_resets_both_repositories_to_origin_main(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary) / 'backend'
             root.mkdir()
             (root.parent / 'ComercialReview').mkdir()
             with patch.object(launcher, 'ROOT', root), \
-                 patch.object(launcher.subprocess, 'check_output', side_effect=['', ' M changed.cs']), \
                  patch.object(launcher.subprocess, 'run') as run:
-                with self.assertRaisesRegex(RuntimeError, 'tracked local changes'):
-                    launcher.pull_sources()
-                run.assert_not_called()
+                launcher.pull_sources()
+                self.assertEqual(run.call_count, 6)
+                self.assertIn('reset', run.call_args_list[-1].args[0])
+                self.assertIn('origin/main', run.call_args_list[-1].args[0])
 
     def test_failed_pull_stops_deployment(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -47,7 +47,6 @@ class LauncherTests(unittest.TestCase):
             root.mkdir()
             (root.parent / 'ComercialReview').mkdir()
             with patch.object(launcher, 'ROOT', root), \
-                 patch.object(launcher.subprocess, 'check_output', return_value=''), \
                  patch.object(launcher.subprocess, 'run', side_effect=subprocess.CalledProcessError(1, 'git')) as run:
                 with self.assertRaises(subprocess.CalledProcessError):
                     launcher.pull_sources()
