@@ -10,6 +10,9 @@ RUN dotnet publish src/Intercon.Presentation -c Release -o /out -m:1 --no-restor
 FROM mcr.microsoft.com/dotnet/aspnet:8.0
 WORKDIR /app
 COPY --from=build /out .
+ARG GIT_COMMIT=unknown
+ARG BUILT_AT=
+ENV GIT_COMMIT=$GIT_COMMIT BUILT_AT=$BUILT_AT
 ENV ASPNETCORE_URLS=http://+:8080
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "Intercon.Presentation.dll"]

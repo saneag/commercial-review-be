@@ -27,6 +27,13 @@ First builds on the server's mechanical disk are slow; cached builds reuse the
 dependency layers. Database connection timeouts and pool limits can be set in
 the private connection string (`Timeout=60;Command Timeout=120;Maximum Pool Size=10`).
 
+## Version
+
+The launcher exports `BACKEND_GIT_COMMIT`, `FRONTEND_GIT_COMMIT` and `BUILT_AT`
+(UTC) as compose build args, which become `GIT_COMMIT`/`BUILT_AT` in each image.
+`GET /version` (also `/api/version` through the frontend) returns anonymous JSON
+`{commit, builtAt, environment}`; the frontend shows both at `/version`.
+
 ## Files and services
 
 - Backend: `/home/alex/commercial-review/commercial-review-be`

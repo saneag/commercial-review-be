@@ -35,6 +35,8 @@ app.UseStaticFiles(new StaticFileOptions
 app.MapGet("/health", async (Intercon.Infrastructure.Persistence.InterconDbContext db) =>
     await db.Database.CanConnectAsync() ? Results.Ok(new { status = "ok" }) : Results.StatusCode(503));
 
+app.MapVersion(app.Environment.EnvironmentName);
+
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 app.UseRouting();

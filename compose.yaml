@@ -1,13 +1,18 @@
 name: commercial-review
+x-backend-build: &backend-build
+  context: .
+  args:
+    GIT_COMMIT: ${BACKEND_GIT_COMMIT:-unknown}
+    BUILT_AT: ${BUILT_AT:-}
 services:
   migrate:
-    build: .
+    build: *backend-build
     env_file: .env
     command: ["--migrate"]
     extra_hosts: ["host.docker.internal:host-gateway"]
     networks: [home-apps]
   api:
-    build: .
+    build: *backend-build
     env_file: .env
     restart: unless-stopped
     depends_on:
@@ -20,7 +25,11 @@ services:
       home-apps:
         aliases: [commercial-review-api]
   frontend:
-    build: ../ComercialReview
+    build:
+      context: ../ComercialReview
+      args:
+        GIT_COMMIT: ${FRONTEND_GIT_COMMIT:-unknown}
+        BUILT_AT: ${BUILT_AT:-}
     restart: unless-stopped
     ports: ["127.0.0.1:${FRONTEND_PORT:-5006}:3000"]
     networks: [home-apps]

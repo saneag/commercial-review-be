@@ -53,5 +53,14 @@ class LauncherTests(unittest.TestCase):
                     launcher.pull_sources()
                 self.assertEqual(run.call_count, 1)
 
+    def test_build_metadata_reads_short_commit_per_repository_and_utc_time(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            repo = Path(temporary)
+            with patch.object(launcher.subprocess, 'check_output', side_effect=['abc1234\n', 'def5678\n']):
+                metadata = launcher.build_metadata({'BACKEND_GIT_COMMIT': repo, 'FRONTEND_GIT_COMMIT': repo})
+        self.assertEqual(metadata['BACKEND_GIT_COMMIT'], 'abc1234')
+        self.assertEqual(metadata['FRONTEND_GIT_COMMIT'], 'def5678')
+        self.assertRegex(metadata['BUILT_AT'], r'^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$')
+
 if __name__ == '__main__':
     unittest.main()

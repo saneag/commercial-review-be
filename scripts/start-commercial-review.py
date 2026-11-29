@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import time
+from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parent.parent
 TUNNEL_UNIT = 'commercial-review-tunnel.service'
@@ -32,6 +33,19 @@ def pull_sources():
     for command in commands:
         subprocess.run([*command, 'pull', '--ff-only'], check=True,
                        env={**os.environ, 'GIT_TERMINAL_PROMPT': '0'})
+
+
+def build_metadata(repositories=None):
+    repositories = repositories or {
+        'BACKEND_GIT_COMMIT': ROOT, 'FRONTEND_GIT_COMMIT': ROOT.parent / 'ComercialReview'}
+    metadata = {'BUILT_AT': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}
+    for name, repository in repositories.items():
+        command = ['git', '-C', str(repository)]
+        owner = repository.stat().st_uid
+        if os.geteuid() == 0 and owner != 0:
+            command = ['runuser', '-u', pwd.getpwuid(owner).pw_name, '--', *command]
+        metadata[name] = subprocess.check_output([*command, 'rev-parse', '--short', 'HEAD'], text=True).strip()
+    return metadata
 
 
 def find_pair(start, reserved=()):
@@ -129,12 +143,13 @@ def main():
         raise RuntimeError('Configure the backend .env before starting Commercial Review')
     os.chdir(ROOT)
     pull_sources()
+    build_env = {**os.environ, **build_metadata()}
     # Validate and build before stopping the current application.
-    subprocess.run(['docker', 'compose', 'config', '--quiet'], check=True)
-    subprocess.run(['docker', 'compose', 'build', 'migrate', 'api', 'frontend'], check=True)
+    subprocess.run(['docker', 'compose', 'config', '--quiet'], check=True, env=build_env)
+    subprocess.run(['docker', 'compose', 'build', 'migrate', 'api', 'frontend'], check=True, env=build_env)
     subprocess.run(['docker', 'compose', 'stop', 'frontend', 'api'], check=True)
     frontend, backend = find_pair(args.base, docker_reserved_ports())
-    env = {**os.environ, 'FRONTEND_PORT': str(frontend), 'BACKEND_PORT': str(backend)}
+    env = {**build_env, 'FRONTEND_PORT': str(frontend), 'BACKEND_PORT': str(backend)}
     print(f'Starting frontend on {frontend}, backend on {backend}', flush=True)
     subprocess.run(['docker', 'compose', 'up', '-d', '--wait', '--wait-timeout', '180'], env=env, check=True)
     import urllib.request
