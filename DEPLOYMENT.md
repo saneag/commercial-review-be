@@ -14,8 +14,8 @@ Commit and push both repositories, then run this on Ubuntu:
 ```
 
 This pulls both repositories with `--ff-only`, refuses tracked local changes,
-builds images before stopping the app, runs migrations, selects free loopback
-ports from 5006/5007, checks database health, and prints a temporary HTTPS URL.
+builds images before stopping the app, runs migrations, uses the fixed loopback
+ports 5006 (frontend) and 5007 (API), exits with an error naming any busy port instead of choosing another, checks database health, and prints a temporary HTTPS URL.
 The Cloudflare URL changes when deployed. After a server reboot run the launcher
 again to restore the transient tunnel. The installed wrapper calls the checkout's
 launcher so future script changes take effect.

@@ -20,14 +20,23 @@ class LauncherTests(unittest.TestCase):
             self.assertEqual(launcher.wait_tunnel_url(), url)
             self.assertIn('_SYSTEMD_INVOCATION_ID=' + second, output.call_args.args[0])
 
-    def test_skips_reserved_docker_port(self):
+    def test_fixed_ports_are_defaults_and_free_ports_pass(self):
+        self.assertEqual((launcher.FRONTEND_PORT, launcher.BACKEND_PORT), (5006, 5007))
+        with patch.object(launcher, 'busy_ports', return_value=[]):
+            launcher.require_free_ports(5006, 5007, set())
+
+    def test_busy_port_fails_loudly_without_searching(self):
+        self.assertFalse(hasattr(launcher, 'find_pair'))
         with socket.socket() as sock:
             sock.bind(('127.0.0.1', 0))
             occupied = sock.getsockname()[1]
-            if occupied < 65530:
-                front, back = launcher.find_pair(occupied, {occupied + 1})
-                self.assertGreater(front, occupied + 1)
-                self.assertEqual(back, front + 1)
+            with self.assertRaisesRegex(RuntimeError, str(occupied)):
+                launcher.require_free_ports(occupied, 5007, set())
+
+    def test_docker_reserved_port_fails_loudly(self):
+        with patch.object(launcher.socket, 'socket'):
+            with self.assertRaisesRegex(RuntimeError, '5007'):
+                launcher.require_free_ports(5006, 5007, {5007})
 
     def test_resets_both_repositories_to_origin_main(self):
         with tempfile.TemporaryDirectory() as temporary:

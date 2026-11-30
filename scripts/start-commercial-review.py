@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Start Commercial Review on free loopback ports beginning at 5006/5007."""
+"""Start Commercial Review on fixed loopback ports (frontend 5006, api 5007)."""
 import argparse
 import json
 import os
@@ -14,6 +14,8 @@ import time
 from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parent.parent
+FRONTEND_PORT = 5006
+BACKEND_PORT = 5007
 TUNNEL_UNIT = 'commercial-review-tunnel.service'
 
 
@@ -46,24 +48,25 @@ def build_metadata(repositories=None):
     return metadata
 
 
-def find_pair(start, reserved=()):
-    for frontend in range(start, 65535):
-        backend = frontend + 1
-        if frontend in reserved or backend in reserved:
+def busy_ports(ports, reserved=()):
+    busy = []
+    for port in ports:
+        if port in reserved:
+            busy.append(port)
             continue
-        sockets = []
-        try:
-            for port in (frontend, backend):
-                sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-                sockets.append(sock)
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            try:
                 sock.bind(('127.0.0.1', port))
-            return frontend, backend
-        except OSError:
-            continue
-        finally:
-            for sock in sockets:
-                sock.close()
-    raise RuntimeError('No available port pair found')
+            except OSError:
+                busy.append(port)
+    return busy
+
+
+def require_free_ports(frontend, backend, reserved=()):
+    busy = busy_ports((frontend, backend), reserved)
+    if busy:
+        raise RuntimeError('Required fixed port(s) busy: ' + ', '.join(map(str, busy))
+                           + f' (frontend={frontend}, api={backend}); not choosing other ports')
 
 
 def docker_reserved_ports():
@@ -132,11 +135,14 @@ def start_tunnel(frontend):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('base', type=int, nargs='?', default=5006,
-                        help='preferred frontend port (default: 5006)')
+    parser.add_argument('--frontend-port', type=int,
+                        default=int(os.environ.get('FRONTEND_PORT', FRONTEND_PORT)))
+    parser.add_argument('--api-port', type=int,
+                        default=int(os.environ.get('BACKEND_PORT', BACKEND_PORT)))
     args = parser.parse_args()
-    if not 1 <= args.base <= 65534:
-        parser.error('base must be between 1 and 65534')
+    for port in (args.frontend_port, args.api_port):
+        if not 1 <= port <= 65535:
+            parser.error('ports must be between 1 and 65535')
     if not (ROOT / '.env').is_file():
         raise RuntimeError('Configure the backend .env before starting Commercial Review')
     os.chdir(ROOT)
@@ -146,7 +152,8 @@ def main():
     subprocess.run(['docker', 'compose', 'config', '--quiet'], check=True, env=build_env)
     subprocess.run(['docker', 'compose', 'build', 'migrate', 'api', 'frontend'], check=True, env=build_env)
     subprocess.run(['docker', 'compose', 'stop', 'frontend', 'api'], check=True)
-    frontend, backend = find_pair(args.base, docker_reserved_ports())
+    frontend, backend = args.frontend_port, args.api_port
+    require_free_ports(frontend, backend, docker_reserved_ports())
     env = {**build_env, 'FRONTEND_PORT': str(frontend), 'BACKEND_PORT': str(backend)}
     subprocess.run(['docker', 'compose', 'up', '-d', '--wait', '--wait-timeout', '180'], env=env, check=True)
     import urllib.request
