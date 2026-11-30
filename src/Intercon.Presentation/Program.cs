@@ -30,7 +30,10 @@ Directory.CreateDirectory(uploads);
 app.UseStaticFiles(new StaticFileOptions
 {
     FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(uploads),
-    RequestPath = "/uploads"
+    RequestPath = "/uploads",
+    // Uploaded files get a new GUID name each time, so they never change.
+    OnPrepareResponse = ctx =>
+        ctx.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable"
 });
 app.MapGet("/health", async (Intercon.Infrastructure.Persistence.InterconDbContext db) =>
     await db.Database.CanConnectAsync() ? Results.Ok(new { status = "ok" }) : Results.StatusCode(503));
