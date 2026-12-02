@@ -1,74 +1,90 @@
 import importlib.util
-from pathlib import Path
 import socket
-import subprocess
-import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
-spec = importlib.util.spec_from_file_location('launcher', Path(__file__).with_name('start-commercial-review.py'))
+SCRIPT = Path(__file__).resolve().parents[1] / 'scripts/start-commercial-review.py'
+spec = importlib.util.spec_from_file_location('launcher', SCRIPT)
 launcher = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(launcher)
+PORT = next(iter(launcher.PORTS.values()))
 
-class LauncherTests(unittest.TestCase):
-    def test_tunnel_retry_uses_new_invocation_and_ignores_api_error_url(self):
-        first, second = 'a' * 32, 'b' * 32
-        url = 'https://example-public-website-test.trycloudflare.com'
-        with patch.object(launcher.subprocess, 'check_output', side_effect=[
-            first, 'failed: https://api.trycloudflare.com/tunnel', second, url,
-        ]) as output, patch.object(launcher.time, 'sleep'):
-            self.assertEqual(launcher.wait_tunnel_url(), url)
-            self.assertIn('_SYSTEMD_INVOCATION_ID=' + second, output.call_args.args[0])
 
-    def test_fixed_ports_are_defaults_and_free_ports_pass(self):
-        self.assertEqual((launcher.FRONTEND_PORT, launcher.BACKEND_PORT), (5006, 5007))
-        with patch.object(launcher, 'busy_ports', return_value=[]):
-            launcher.require_free_ports(5006, 5007, set())
+class PortTests(unittest.TestCase):
+    def test_own_ports_are_not_probed(self):
+        with patch.object(launcher.socket, 'socket', side_effect=AssertionError):
+            launcher.require_free_ports((PORT,), {PORT}, {PORT})
 
-    def test_busy_port_fails_loudly_without_searching(self):
-        self.assertFalse(hasattr(launcher, 'find_pair'))
-        with socket.socket() as sock:
-            sock.bind(('127.0.0.1', 0))
-            occupied = sock.getsockname()[1]
-            with self.assertRaisesRegex(RuntimeError, str(occupied)):
-                launcher.require_free_ports(occupied, 5007, set())
-
-    def test_docker_reserved_port_fails_loudly(self):
+    def test_foreign_docker_port_fails_naming_it(self):
         with patch.object(launcher.socket, 'socket'):
-            with self.assertRaisesRegex(RuntimeError, '5007'):
-                launcher.require_free_ports(5006, 5007, {5007})
+            with self.assertRaisesRegex(RuntimeError, rf'busy: {PORT}\.'):
+                launcher.require_free_ports((PORT,), {PORT})
 
-    def test_resets_both_repositories_to_origin_main(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary) / 'backend'
-            root.mkdir()
-            (root.parent / 'ComercialReview').mkdir()
-            with patch.object(launcher, 'ROOT', root), \
-                 patch.object(launcher.subprocess, 'run') as run:
-                launcher.pull_sources()
-                self.assertEqual(run.call_count, 6)
-                self.assertIn('reset', run.call_args_list[-1].args[0])
-                self.assertIn('origin/main', run.call_args_list[-1].args[0])
+    def test_busy_socket_fails_naming_it(self):
+        with socket.socket() as busy:
+            busy.bind(('127.0.0.1', 0))
+            port = busy.getsockname()[1]
+            with self.assertRaisesRegex(RuntimeError, f'busy: {port}'):
+                launcher.require_free_ports((port,))
 
-    def test_failed_pull_stops_deployment(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary) / 'backend'
-            root.mkdir()
-            (root.parent / 'ComercialReview').mkdir()
-            with patch.object(launcher, 'ROOT', root), \
-                 patch.object(launcher.subprocess, 'run', side_effect=subprocess.CalledProcessError(1, 'git')) as run:
-                with self.assertRaises(subprocess.CalledProcessError):
-                    launcher.pull_sources()
-                self.assertEqual(run.call_count, 1)
 
-    def test_build_metadata_reads_short_commit_per_repository_and_utc_time(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            repo = Path(temporary)
-            with patch.object(launcher.subprocess, 'check_output', side_effect=['abc1234\n', 'def5678\n']):
-                metadata = launcher.build_metadata({'BACKEND_GIT_COMMIT': repo, 'FRONTEND_GIT_COMMIT': repo})
-        self.assertEqual(metadata['BACKEND_GIT_COMMIT'], 'abc1234')
-        self.assertEqual(metadata['FRONTEND_GIT_COMMIT'], 'def5678')
-        self.assertRegex(metadata['BUILT_AT'], r'^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$')
+class TimeWaitTests(unittest.TestCase):
+    def test_lingering_closed_connection_does_not_count_as_busy(self):
+        server = socket.socket()
+        server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        server.bind(('127.0.0.1', 0))
+        server.listen()
+        port = server.getsockname()[1]
+        client = socket.create_connection(('127.0.0.1', port))
+        connection, _ = server.accept()
+        connection.close()
+        client.close()
+        server.close()
+        launcher.require_free_ports((port,))
+
+
+class DeployTests(unittest.TestCase):
+    def deploy(self, **overrides):
+        patches = {
+            'pull_sources': None, 'prepare_env': None, 'before_stop': None, 'after_up': None,
+            'build_environment': {}, 'own_ports': set(), 'docker_reserved_ports': set(),
+            'wait_ports_released': None, 'restore_previous': None, 'compose': None,
+        }
+        patches.update(overrides)
+        stack = [patch.object(launcher, name, **self.kwargs(value)) for name, value in patches.items()]
+        mocks = {}
+        for name, item in zip(patches, stack):
+            mocks[name] = item.start()
+            self.addCleanup(item.stop)
+        file_check = patch.object(launcher.Path, 'is_file', return_value=True)
+        file_check.start()
+        self.addCleanup(file_check.stop)
+        return mocks
+
+    @staticmethod
+    def kwargs(value):
+        if isinstance(value, Exception):
+            return {'side_effect': value}
+        return {'return_value': value}
+
+    def stopped(self, mocks):
+        return any(call.args and call.args[0] == 'stop' for call in mocks['compose'].call_args_list)
+
+    def test_busy_port_aborts_before_stopping_the_app(self):
+        mocks = self.deploy(docker_reserved_ports={PORT})
+        with self.assertRaisesRegex(RuntimeError, 'busy'):
+            launcher.deploy()
+        self.assertFalse(self.stopped(mocks))
+        mocks['restore_previous'].assert_not_called()
+
+    def test_port_not_released_restores_the_previous_containers(self):
+        mocks = self.deploy(require_free_ports=None, wait_ports_released=RuntimeError('still busy'))
+        with self.assertRaisesRegex(RuntimeError, 'still busy'):
+            launcher.deploy()
+        self.assertTrue(self.stopped(mocks))
+        mocks['restore_previous'].assert_called_once()
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -83,7 +83,7 @@ Clone these repositories as siblings, create the external `home-apps` network,
 and configure the ignored backend `.env` from `.env.example`. Generate a random
 JWT signing key of at least 32 bytes. Keep production secrets on the server.
 Install a `~/bin/start-commercial-review` wrapper calling
-`bash /home/alex/commercial-review/commercial-review-be/scripts/start-commercial-review.sh`.
+`python3 /home/alex/commercial-review/commercial-review-be/scripts/start-commercial-review.py`.
 No new database server or cloud account is needed on the existing home server.
 
 Back up PostgreSQL with `pg_dump` and archive the uploads volume while API writes
