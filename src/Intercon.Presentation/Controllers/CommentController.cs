@@ -2,6 +2,7 @@
 using Intercon.Application.CommentsManagement.DeleteComment;
 using Intercon.Application.CommentsManagement.EditComment;
 using Intercon.Application.CommentsManagement.GetBusinessReviewComments;
+using Intercon.Application.CommentsManagement.GetUserComments;
 using Intercon.Application.CustomExceptions;
 using Intercon.Application.DataTransferObjects;
 using Intercon.Application.DataTransferObjects.Comment;
@@ -41,6 +42,21 @@ public class CommentController : ControllerBase
             cancellationToken);
 
         return Ok(paginatedComments);
+    }
+
+    [Authorize]
+    [HttpGet("users/me/comments")]
+    [ProducesResponseType(typeof(PaginatedResponse<UserCommentDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GetMyComments([FromQuery] UserCommentParameters parameters, CancellationToken cancellationToken)
+    {
+        var currentUserId = HttpContext.User.GetUserId();
+
+        var comments = await _mediator.Send(
+            new GetPaginatedUserCommentsQuery(currentUserId, parameters),
+            cancellationToken);
+
+        return Ok(comments);
     }
 
     [Authorize]

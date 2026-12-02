@@ -26,7 +26,9 @@ public class BusinessController(IMediator mediator) : BaseController
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetBusiness([FromRoute] int id, CancellationToken cancellationToken)
     {
-        var business = await mediator.Send(new GetBusinessQuery(id), cancellationToken);
+        var business = await mediator.Send(
+            new GetBusinessQuery(id, HttpContext.User.GetUserIdIfExists(), HttpContext.User.IsAdminOrSuperAdmin()),
+            cancellationToken);
 
         return business == null ? NotFound() : Ok(business);
     }
@@ -47,18 +49,15 @@ public class BusinessController(IMediator mediator) : BaseController
 
     [Authorize]
     [HttpGet("my")]
-    [ProducesResponseType(typeof(BusinessDetailsDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetMyBusiness(CancellationToken cancellationToken)
+    [ProducesResponseType(typeof(IReadOnlyList<BusinessDetailsDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetMyBusinesses(CancellationToken cancellationToken)
     {
         var currentUserId = HttpContext.User.GetUserId();
 
-        var business = await mediator.Send(new GetCurrentUserBusinessQuery(currentUserId), cancellationToken);
-
-        return business == null ? NotFound() : Ok(business);
+        return Ok(await mediator.Send(new GetCurrentUserBusinessQuery(currentUserId), cancellationToken));
     }
 
-    [Authorize(Roles = "2")]
+    [Authorize]
     [HttpPost]
     [ProducesResponseType(typeof(BusinessDetailsDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ExceptionDetails), StatusCodes.Status400BadRequest)]
@@ -68,7 +67,7 @@ public class BusinessController(IMediator mediator) : BaseController
         var currentUserId = HttpContext.User.GetUserId();
 
         var createdBusiness = await mediator.Send(
-            new CreateBusinessCommand(currentUserId, businessToAdd), 
+            new CreateBusinessCommand(currentUserId, businessToAdd, HttpContext.User.IsAdminOrSuperAdmin()), 
             cancellationToken);
 
         return Ok(createdBusiness);

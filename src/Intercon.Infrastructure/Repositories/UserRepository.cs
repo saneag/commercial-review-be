@@ -40,7 +40,7 @@ public class UserRepository(
                 FirstName = newUser.FirstName,
                 LastName = newUser.LastName,
                 Email = newUser.Email,
-                UserName = string.IsNullOrEmpty(newUser.UserName) ? newUser.Email : newUser.UserName,
+                UserName = BuildUserName(newUser.Email!),
                 Role = newUser.Role,
                 CreatedDate = date,
                 UpdatedDate = date,
@@ -50,6 +50,10 @@ public class UserRepository(
 
         return result.Succeeded;
     }
+
+    // The username column is limited to 50 characters, so long emails fall back to a unique value.
+    private static string BuildUserName(string email) =>
+        email.Length <= 50 ? email : Guid.NewGuid().ToString("N");
 
     public async Task<User?> UpdateUserAsync(EditUser newUserData, CancellationToken cancellationToken)
     {
@@ -73,10 +77,6 @@ public class UserRepository(
         if (!string.IsNullOrEmpty(newUserData.Email))
         {
             userDb.Email = newUserData.Email;
-        }
-        if (!string.IsNullOrEmpty(newUserData.UserName))
-        {
-            userDb.UserName = newUserData.UserName;
         }
         if (newUserData.AvatarId.HasValue)
         {
@@ -111,11 +111,6 @@ public class UserRepository(
         return await userManager.Users.AnyAsync(x => x.Id == id, cancellationToken);
     }
 
-    public async Task<bool> UserNameIsUniqueAsync(string userName, CancellationToken cancellationToken)
-    {
-        return await userManager.FindByNameAsync(userName) == null;
-    }
-
     public async Task<bool> UserEmailExistsAsync(string userEmail, CancellationToken cancellationToken)
     {
         return await userManager.FindByEmailAsync(userEmail) != null;
@@ -124,11 +119,6 @@ public class UserRepository(
     public async Task<bool> NewUserEmailIsFreeAsync(int userId, string userEmail, CancellationToken cancellationToken)
     {
         return !(await context.Users.AnyAsync(x => x.Email == userEmail && x.Id != userId, cancellationToken));
-    }
-
-    public async Task<bool> NewUsernameIsFreeAsync(int userId, string username, CancellationToken cancellationToken)
-    {
-        return !(await context.Users.AnyAsync(x => x.UserName == username && x.Id != userId, cancellationToken));
     }
 
     public async Task<int> GetUserIdByEmailAsync(string email, CancellationToken cancellationToken)

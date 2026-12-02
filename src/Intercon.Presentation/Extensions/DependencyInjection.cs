@@ -53,6 +53,7 @@ public static class DependencyInjection
                 options.Password.RequiredLength = 6;
                 options.Password.RequireNonAlphanumeric = false;
                 options.Password.RequireUppercase = false;
+                options.Password.RequireLowercase = false;
             })
             .AddRoles<IdentityRole<int>>()
             .AddEntityFrameworkStores<InterconDbContext>()
@@ -87,6 +88,20 @@ public static class DependencyInjection
                     Encoding.UTF8.GetBytes(symmetricSecurityKey!)
                 )
                 ,RoleClaimType = JwtClaimType.Role
+            };
+            options.Events = new JwtBearerEvents
+            {
+                // Browsers send the token as an HttpOnly cookie; the Authorization header still wins.
+                OnMessageReceived = context =>
+                {
+                    if (string.IsNullOrEmpty(context.Token)
+                        && context.Request.Cookies.TryGetValue(AuthCookies.AccessToken, out var token))
+                    {
+                        context.Token = token;
+                    }
+
+                    return Task.CompletedTask;
+                }
             };
         });
 

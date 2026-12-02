@@ -6,6 +6,22 @@ namespace Intercon.Application.Extensions.Mappers;
 
 public static class CommentMapper
 {
+    public static UserCommentDto ToUserCommentDto(this Comment comment)
+    {
+        return new UserCommentDto
+        {
+            Id = comment.Id,
+            Text = comment.Text,
+            LikesCount = comment.Likes.Count,
+            BusinessId = comment.BusinessId,
+            BusinessTitle = comment.Business.Title,
+            BusinessLogoPath = comment.Business.Logo?.Path,
+            ReviewAuthorId = comment.ReviewAuthorId,
+            CreatedDate = comment.CreatedDate,
+            UpdatedDate = comment.UpdatedDate,
+        };
+    }
+
     public static CommentDetailsDto ToDetailsDto(this Comment comment, int? currentUserId = null)
     {
         return new CommentDetailsDto
@@ -25,7 +41,6 @@ public static class CommentMapper
                 Id = comment.Author.Id,
                 FirstName = comment.Author.FirstName,
                 LastName = comment.Author.LastName,
-                UserName = comment.Author.UserName,
                 AvatarPath = comment.Author.Avatar?.Path
             },
 

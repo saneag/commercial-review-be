@@ -27,6 +27,15 @@ public static class ClaimsPrincipalExtensions
 
         return int.Parse(authenticatedUserIdClaim);
     }
+    public static bool IsAdminOrSuperAdmin(this ClaimsPrincipal claimsPrincipal)
+    {
+        var userRoleClaim = claimsPrincipal.FindFirstValue(JwtClaimType.Role);
+
+        return userRoleClaim is not null
+               && int.TryParse(userRoleClaim, out var role)
+               && (role == (int)Role.Admin || role == (int)Role.SuperAdmin);
+    }
+
     public static Role GetUserRole(this ClaimsPrincipal claimsPrincipal)
     {
         var userRoleClaim = claimsPrincipal.FindFirstValue(JwtClaimType.Role);

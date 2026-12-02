@@ -4,6 +4,8 @@ using Intercon.Application.UsersManagement.ForgotPassword;
 using Intercon.Application.UsersManagement.GetUser;
 using Intercon.Application.UsersManagement.Logout;
 using Intercon.Application.UsersManagement.RefreshToken;
+using System.IdentityModel.Tokens.Jwt;
+using Intercon.Domain.Enums;
 using Intercon.Application.UsersManagement.ResetPassword;
 using Intercon.Application.UsersManagement.VerifyPasswordResetCode;
 using Intercon.Domain.Identity;
@@ -17,7 +19,6 @@ using Intercon.Application.CustomExceptions;
 using Intercon.Application.UsersManagement.LoginUser;
 using Intercon.Application.UsersManagement.RegisterUser;
 using ResetPasswordRequest = Intercon.Application.DataTransferObjects.User.ResetPasswordRequest;
-using Intercon.Application.UsersManagement.UserNameUniqueCheck;
 
 namespace Intercon.Presentation.Controllers;
 
@@ -26,13 +27,15 @@ namespace Intercon.Presentation.Controllers;
 public class IdentityController(IMediator mediator) : BaseController
 {
     [HttpPost("login")]
-    [ProducesResponseType(typeof(Tokens), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(UserIdentityDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ExceptionDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> LoginUser([FromBody] LoginUserDto userToLogin, CancellationToken cancellationToken)
     {
-        var response = await mediator.Send(new LoginUserCommand(userToLogin), cancellationToken);
+        var tokens = await mediator.Send(new LoginUserCommand(userToLogin), cancellationToken);
 
-        return Ok(response);
+        AuthCookies.Append(HttpContext, tokens);
+
+        return Ok(await GetIdentityAsync(tokens.AccessToken, cancellationToken));
     }
 
     [HttpPost("register")]
@@ -45,46 +48,37 @@ public class IdentityController(IMediator mediator) : BaseController
         return Ok();
     }
 
-    [HttpGet("check-user-name")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> UserNameUniqueCheck([FromQuery(Name = "nameToCheck")] string userName, CancellationToken cancellationToken)
-    {
-        var result = await mediator.Send(new UserNameUniqueCheckQuery(userName), cancellationToken);
-
-        return result ? Ok() : BadRequest();
-    }
-
+    [AllowAnonymous]
     [HttpPost("refresh-token")]
-    [ProducesResponseType(typeof(Tokens), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(UserIdentityDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> RefreshToken([FromBody] RefreshTokenRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> RefreshToken(CancellationToken cancellationToken)
     {
-        var authorizationHeader = HttpContext.Request.Headers.Authorization;
-        string accessToken = string.Empty;
-        if (authorizationHeader.ToString().StartsWith("Bearer"))
+        if (!Request.Cookies.TryGetValue(AuthCookies.RefreshToken, out var refreshToken)
+            || string.IsNullOrEmpty(refreshToken))
         {
-            accessToken = authorizationHeader.ToString().Substring("Bearer ".Length).Trim();
+            return Unauthorized();
         }
 
-        if (string.IsNullOrEmpty(accessToken))
-            return Unauthorized();
-
-        var tokens = new Tokens
+        Tokens tokens;
+        try
         {
-            AccessToken = accessToken,
-            RefreshToken = request.RefreshToken
-        };
+            tokens = await mediator.Send(new RefreshTokenCommand(refreshToken), cancellationToken);
+        }
+        catch (InvalidOperationException)
+        {
+            // Cookies are left alone: a concurrent refresh may have just set fresh ones.
+            return Unauthorized();
+        }
 
-        var response = await mediator.Send(new RefreshTokenCommand(tokens), cancellationToken);
+        AuthCookies.Append(HttpContext, tokens);
 
-        return Ok(response);
+        return Ok(await GetIdentityAsync(tokens.AccessToken, cancellationToken));
     }
 
     [Authorize]
     [HttpGet("identity")]
-    [ProducesResponseType(typeof(UserDetailsDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(UserIdentityDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> GetUserIdentity(CancellationToken cancellationToken)
     {
@@ -92,7 +86,9 @@ public class IdentityController(IMediator mediator) : BaseController
 
         var user = await mediator.Send(new GetUserQuery(currentUserId), cancellationToken);
 
-        return Ok(user);
+        return user is null
+            ? Unauthorized()
+            : Ok(ToIdentity(user, (int)HttpContext.User.GetUserRole()));
     }
 
     [HttpPost("forgot-password")]
@@ -127,18 +123,37 @@ public class IdentityController(IMediator mediator) : BaseController
         return result ? Ok() : BadRequest();
     }
 
-    [Authorize]
+    [AllowAnonymous]
     [HttpPost("logout")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Logout()
     {
-        await HttpContext.SignOutAsync();
+        if (HttpContext.User.Identity?.IsAuthenticated == true)
+        {
+            await mediator.Send(new LogoutCommand(HttpContext.User.GetUserId()), CancellationToken.None);
+        }
+        else if (Request.Cookies.TryGetValue(AuthCookies.RefreshToken, out var refreshToken)
+                 && !string.IsNullOrEmpty(refreshToken))
+        {
+            await mediator.Send(new LogoutByRefreshTokenCommand(refreshToken), CancellationToken.None);
+        }
 
-        var currentUserId = HttpContext.User.GetUserId();
-
-        await mediator.Send(new LogoutCommand(currentUserId), CancellationToken.None);
+        AuthCookies.Clear(HttpContext);
 
         return Ok();
     }
+
+    private async Task<UserIdentityDto?> GetIdentityAsync(string accessToken, CancellationToken cancellationToken)
+    {
+        var claims = new JwtSecurityTokenHandler().ReadJwtToken(accessToken).Claims;
+        var userId = int.Parse(claims.First(x => x.Type == JwtClaimType.UserId).Value);
+        var role = int.Parse(claims.First(x => x.Type == JwtClaimType.Role).Value);
+
+        var user = await mediator.Send(new GetUserQuery(userId), cancellationToken);
+
+        return user is null ? null : ToIdentity(user, role);
+    }
+
+    private static UserIdentityDto ToIdentity(UserDetailsDto user, int role) =>
+        new(user.Id, user.FirstName, user.LastName, user.Email, user.AvatarPath, role);
 }

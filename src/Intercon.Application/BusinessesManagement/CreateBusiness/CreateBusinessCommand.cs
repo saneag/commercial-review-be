@@ -7,16 +7,18 @@ using Intercon.Application.Extensions.Mappers;
 using Intercon.Application.FilesManagement.UploadBusinessGalleryPhotos;
 using Intercon.Application.FilesManagement.UploadFile;
 using Intercon.Domain.Entities;
+using Intercon.Domain.Enums;
 using MediatR;
 using Microsoft.Extensions.Logging;
 
 namespace Intercon.Application.BusinessesManagement.CreateBusiness;
 
-public sealed record CreateBusinessCommand(int UserId, CreateBusinessDto Data) : ICommand<BusinessDetailsDto>;
+public sealed record CreateBusinessCommand(int UserId, CreateBusinessDto Data, bool IsAdmin = false) : ICommand<BusinessDetailsDto>;
 
 public sealed class CreateBusinessCommandHandler(
         IMediator mediator,
         IBusinessRepository businessRepository,
+        INotifier notifier,
         ILogger<CreateBusinessCommandHandler> logger)
     : ICommandHandler<CreateBusinessCommand, BusinessDetailsDto>
 {
@@ -40,12 +42,23 @@ public sealed class CreateBusinessCommandHandler(
             Address = command.Data.Address,
             Category = command.Data.Category,
             LogoId = fileData?.Id,
+            Status = command.IsAdmin ? BusinessStatus.Approved : BusinessStatus.Pending,
             CreatedDate = dateNow,
             UpdatedDate = dateNow
         };
 
         var businessId = await businessRepository.CreateBusinessAsync(business, cancellationToken);
         
+        if (business.Status == BusinessStatus.Pending)
+        {
+            await notifier.NotifyAdminsAsync(
+                NotificationType.BusinessRequested,
+                command.UserId,
+                businessId,
+                business.Title,
+                cancellationToken);
+        }
+
         var galleryPhotos = new List<BusinessGalleryPhotoDto>();
 
         if (command.Data.GalleryPhotos is not null && command.Data.GalleryPhotos.Any())
@@ -64,6 +77,7 @@ public sealed class CreateBusinessCommandHandler(
             galleryPhotos,
             business.Address,
             business.ReviewsCount,
-            (int)business.Category);
+            (int)business.Category,
+            (int)business.Status);
     }
 }

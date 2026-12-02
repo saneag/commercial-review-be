@@ -20,7 +20,6 @@ public static class ReviewMapper
             new ReviewAuthorDto(
                 review.Author.FirstName,
                 review.Author.LastName,
-                review.Author.UserName,
                 review.Author.Avatar?.Path),
             review.Grade,
             review.ReviewText,

@@ -25,17 +25,29 @@ public class PerformancePipelineBehavior<TRequest, TResponse>
             var endTime = DateTime.UtcNow;
 
             if (request is not GetPerformanceLogsQuery)
-                _performanceLogRepository.AddLogAsync(typeof(TRequest).Name, true, startTime, endTime,
-                    CancellationToken.None);
+                await LogAsync(typeof(TRequest).Name, true, startTime, endTime);
         }
         catch (Exception e)
         {
             if (request is not GetPerformanceLogsQuery)
-                _performanceLogRepository.AddLogAsync(typeof(TRequest).Name, false, startTime, DateTime.UtcNow,
-                    CancellationToken.None);
+                await LogAsync(typeof(TRequest).Name, false, startTime, DateTime.UtcNow);
             throw;
         }
 
         return result;
+    }
+
+    // Awaited so the log insert can't overlap the next operation on the shared DbContext.
+    private async Task LogAsync(string requestName, bool isSuccess, DateTime startTime, DateTime endTime)
+    {
+        try
+        {
+            await _performanceLogRepository.AddLogAsync(
+                requestName, isSuccess, startTime, endTime, CancellationToken.None);
+        }
+        catch
+        {
+            // Performance logging must never fail the request.
+        }
     }
 }

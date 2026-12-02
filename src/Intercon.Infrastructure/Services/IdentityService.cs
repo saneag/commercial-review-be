@@ -58,40 +58,41 @@ public class IdentityService(
         return tokens;
     }
 
-    public async Task<Tokens> RefreshTokenAsync(Tokens tokens, CancellationToken cancellationToken)
+    public async Task<Tokens> RefreshTokenAsync(string refreshToken, CancellationToken cancellationToken)
     {
-        var principal = tokenService.GetPrincipalFromExpiredToken(tokens.AccessToken);
-
-        var userIdClaim = principal.Claims.FirstOrDefault(x => x.Type == JwtClaimType.UserId)
-            ?? throw new InvalidOperationException("Unauthorized");
-
-        var userId = int.Parse(userIdClaim.Value);
-
         var refreshTokenFromDb = await context.RefreshTokens.FirstOrDefaultAsync(
-            x => x.UserId == userId && 
-                                     x.Token == tokens.RefreshToken && 
-                                     x.IsActive == true, 
-            cancellationToken);
+            x => x.Token == refreshToken && x.IsActive,
+            cancellationToken) ?? throw new InvalidOperationException("Invalid refresh token");
 
-        if (refreshTokenFromDb == null)
+        var userRole = await context.Users
+                           .Where(x => x.Id == refreshTokenFromDb.UserId)
+                           .Select(x => x.Role)
+                           .FirstOrDefaultAsync(cancellationToken);
+
+        var newJwtToken = tokenService.CreateTokens(refreshTokenFromDb.UserId, (int)userRole)
+            ?? throw new InvalidOperationException("Invalid attempt to create token");
+
+        // Refresh tokens are single-use: only the request that still holds the current one may rotate it.
+        var rotated = await context.RefreshTokens
+            .Where(x => x.Id == refreshTokenFromDb.Id && x.Token == refreshToken)
+            .ExecuteUpdateAsync(
+                x => x.SetProperty(t => t.Token, newJwtToken.RefreshToken)
+                      .SetProperty(t => t.UpdatedDate, DateTime.UtcNow),
+                cancellationToken);
+
+        if (rotated == 0)
         {
             throw new InvalidOperationException("Invalid refresh token");
         }
 
-        var userRole = await context.Users
-                           .Where(x => x.Id == userId)
-                           .Select(x => x.Role)
-                           .FirstOrDefaultAsync(cancellationToken);
-
-        var newJwtToken = tokenService.CreateTokens(userId, (int)userRole) 
-            ?? throw new InvalidOperationException("Invalid attempt to create token");
-
-
-        refreshTokenFromDb.Token = newJwtToken.RefreshToken;
-
-        await context.SaveChangesAsync(cancellationToken);
-
         return newJwtToken;
+    }
+
+    public async Task LogoutByRefreshTokenAsync(string refreshToken, CancellationToken cancellationToken)
+    {
+        await context.RefreshTokens
+            .Where(x => x.Token == refreshToken)
+            .ExecuteDeleteAsync(cancellationToken);
     }
 
     public async Task LogoutUserAsync(int userId, CancellationToken cancellationToken)

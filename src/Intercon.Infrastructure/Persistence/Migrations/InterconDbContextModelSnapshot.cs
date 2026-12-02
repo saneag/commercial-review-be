@@ -57,6 +57,9 @@ namespace Intercon.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -83,8 +86,7 @@ namespace Intercon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("LogoId");
 
-                    b.HasIndex("OwnerId")
-                        .IsUnique();
+                    b.HasIndex("OwnerId");
 
                     b.ToTable("Businesses");
                 });
@@ -179,6 +181,58 @@ namespace Intercon.Infrastructure.Persistence.Migrations
                     b.HasIndex("BusinessId");
 
                     b.ToTable("DataFiles");
+                });
+
+            modelBuilder.Entity("Intercon.Domain.Entities.Notification", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ActorId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("BusinessId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("BusinessTitle")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<int?>("CommentId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsRead")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Message")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int?>("ReviewAuthorId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorId");
+
+                    b.HasIndex("UserId", "IsRead", "CreatedDate");
+
+                    b.ToTable("Notifications");
                 });
 
             modelBuilder.Entity("Intercon.Domain.Entities.PerformanceLog", b =>
@@ -637,8 +691,8 @@ namespace Intercon.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("Intercon.Domain.Entities.User", "Owner")
-                        .WithOne("Business")
-                        .HasForeignKey("Intercon.Domain.Entities.Business", "OwnerId")
+                        .WithMany("Businesses")
+                        .HasForeignKey("OwnerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -700,6 +754,24 @@ namespace Intercon.Infrastructure.Persistence.Migrations
                         .HasForeignKey("BusinessId");
 
                     b.Navigation("Business");
+                });
+
+            modelBuilder.Entity("Intercon.Domain.Entities.Notification", b =>
+                {
+                    b.HasOne("Intercon.Domain.Entities.User", "Actor")
+                        .WithMany()
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Intercon.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Actor");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Intercon.Domain.Entities.RefreshToken", b =>
@@ -844,8 +916,7 @@ namespace Intercon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Intercon.Domain.Entities.User", b =>
                 {
-                    b.Navigation("Business")
-                        .IsRequired();
+                    b.Navigation("Businesses");
 
                     b.Navigation("CommentLikes");
 

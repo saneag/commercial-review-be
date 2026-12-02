@@ -22,18 +22,21 @@ public class BusinessRepository(InterconDbContext context)
             .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
     }
 
-    public async Task<Business?> GetBusinessByUserIdAsync(int userId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<Business>> GetBusinessesByUserIdAsync(int userId, CancellationToken cancellationToken)
     {
         return await context.Businesses
             .AsNoTracking()
             .Include(x => x.Logo)
             .Include(x => x.GalleryPhotos)
-            .FirstOrDefaultAsync(x => x.OwnerId == userId, cancellationToken);
+            .Where(x => x.OwnerId == userId)
+            .OrderByDescending(x => x.CreatedDate)
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<IEnumerable<Business>> GetAllBusinessesAsync(CancellationToken cancellationToken)
     {
         return await context.Businesses
+            .Where(x => x.Status == BusinessStatus.Approved)
             .Include(x => x.Logo)
             .Include(x => x.GalleryPhotos)
             .OrderBy(x => x.Id)
@@ -44,6 +47,7 @@ public class BusinessRepository(InterconDbContext context)
     {
         var businesses = context.Businesses
             .AsNoTracking()
+            .Where(x => x.Status == BusinessStatus.Approved)
             .Include(x => x.Logo)
             .Include(x => x.GalleryPhotos)
             .AsQueryable();
@@ -54,6 +58,52 @@ public class BusinessRepository(InterconDbContext context)
 
         return await PaginatedList<Business>
             .ToPagedList(businesses, parameters.PageNumber, parameters.PageSize);
+    }
+
+    public async Task<PaginatedList<Business>> GetPendingBusinessesAsync(PendingBusinessParameters parameters, CancellationToken cancellationToken)
+    {
+        var pending = context.Businesses
+            .AsNoTracking()
+            .Where(x => x.Status == BusinessStatus.Pending)
+            .Include(x => x.Owner)
+            .Include(x => x.Logo)
+            .Include(x => x.GalleryPhotos)
+            .OrderBy(x => x.CreatedDate);
+
+        return await PaginatedList<Business>
+            .ToPagedList(pending, parameters.PageNumber, parameters.PageSize);
+    }
+
+    public async Task SetBusinessStatusAsync(int id, BusinessStatus status, CancellationToken cancellationToken)
+    {
+        var business = await context.Businesses.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+
+        if (business is null) return;
+
+        business.Status = status;
+        business.UpdatedDate = DateTime.UtcNow;
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<string>> DeleteBusinessAsync(int id, CancellationToken cancellationToken)
+    {
+        var business = await context.Businesses
+            .Include(x => x.Logo)
+            .Include(x => x.GalleryPhotos)
+            .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+
+        if (business is null) return [];
+
+        var files = business.GalleryPhotos.ToList();
+        if (business.Logo is not null) files.Add(business.Logo);
+
+        var paths = files.Select(x => x.Path).ToList();
+
+        context.Businesses.Remove(business);
+        context.DataFiles.RemoveRange(files);
+        await context.SaveChangesAsync(cancellationToken);
+
+        return paths;
     }
 
     public async Task<int> CreateBusinessAsync(Business newBusiness, CancellationToken cancellationToken)
@@ -110,11 +160,6 @@ public class BusinessRepository(InterconDbContext context)
     public async Task<bool> BusinessExistsAsync(int id, CancellationToken cancellationToken)
     {
         return await context.Businesses.AnyAsync(x => x.Id == id, cancellationToken);
-    }
-
-    public async Task<bool> UserHasBusinessAsync(int userId, CancellationToken cancellationToken)
-    {
-        return await context.Businesses.AnyAsync(x => x.OwnerId == userId, cancellationToken);
     }
 
     public async Task<int?> GetBusinessLogoIdAsync(int businessId, CancellationToken cancellationToken)

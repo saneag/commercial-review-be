@@ -5,5 +5,4 @@ public record UserDetailsDto(
     string FirstName,
     string LastName,
     string Email,
-    string? UserName,
     string? AvatarPath);

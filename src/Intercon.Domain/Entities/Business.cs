@@ -16,6 +16,7 @@ public class Business : Entity, IEntity
     public Address Address { get; set; } = null!;
     public uint ReviewsCount { get; set; }
     public BusinessCategory Category { get; set; }
+    public BusinessStatus Status { get; set; }
 
     public int OwnerId { get; set; }
     public int? LogoId { get; set; }

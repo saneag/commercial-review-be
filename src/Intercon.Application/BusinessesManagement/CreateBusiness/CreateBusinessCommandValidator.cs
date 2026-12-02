@@ -16,11 +16,6 @@ public class CreateBusinessCommandValidator : AbstractValidator<CreateBusinessCo
                     .WithMessage("The user doesn't exists");
             });
 
-        RuleFor(x => x.UserId)
-            .MustAsync(async (userId, token) => 
-                !await businessRepository.UserHasBusinessAsync(userId, token))
-            .WithMessage("The user already owns a business");
-
         RuleFor(x => x.Data.Title)
             .NotEmpty()
             .MaximumLength(255)

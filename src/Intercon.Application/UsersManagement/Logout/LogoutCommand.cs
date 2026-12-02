@@ -13,3 +13,14 @@ internal sealed class LogoutCommandHandler(
         await identityService.LogoutUserAsync(command.UserId, cancellationToken);
     }
 }
+
+public sealed record LogoutByRefreshTokenCommand(string RefreshToken) : ICommand;
+
+internal sealed class LogoutByRefreshTokenCommandHandler(
+    IIdentityService identityService) : ICommandHandler<LogoutByRefreshTokenCommand>
+{
+    public async Task Handle(LogoutByRefreshTokenCommand command, CancellationToken cancellationToken)
+    {
+        await identityService.LogoutByRefreshTokenAsync(command.RefreshToken, cancellationToken);
+    }
+}
