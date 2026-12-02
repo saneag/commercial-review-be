@@ -28,17 +28,5 @@ public sealed class EditUserCommandValidator : AbstractValidator<EditUserCommand
                 .MaximumLength(50)
                 .WithName(x => nameof(x.Data.LastName));
         });
-
-        When(x => !string.IsNullOrEmpty(x.Data.Email), () =>
-        {
-            RuleFor(x => x.Data.Email)
-                .EmailAddress();
-
-            RuleFor(x => x)
-                .MustAsync(async (u, token)
-                    => await userRepository.NewUserEmailIsFreeAsync(u.UserId, u.Data.Email!, token))
-                .WithName(x => nameof(x.Data.Email))
-                .WithMessage("The email must be unique");
-        });
     }
 }

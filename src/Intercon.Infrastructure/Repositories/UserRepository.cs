@@ -76,10 +76,6 @@ public class UserRepository(
         {
             userDb.LastName = newUserData.LastName;
         }
-        if (!string.IsNullOrEmpty(newUserData.Email))
-        {
-            userDb.Email = newUserData.Email;
-        }
         if (newUserData.AvatarId.HasValue)
         {
             userDb.AvatarId = newUserData.AvatarId.Value;
@@ -253,11 +249,6 @@ public class UserRepository(
     public async Task<bool> UserEmailExistsAsync(string userEmail, CancellationToken cancellationToken)
     {
         return await userManager.FindByEmailAsync(userEmail) != null;
-    }
-
-    public async Task<bool> NewUserEmailIsFreeAsync(int userId, string userEmail, CancellationToken cancellationToken)
-    {
-        return !(await context.Users.AnyAsync(x => x.Email == userEmail && x.Id != userId, cancellationToken));
     }
 
     public async Task<int> GetUserIdByEmailAsync(string email, CancellationToken cancellationToken)

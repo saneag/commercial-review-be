@@ -117,6 +117,69 @@ public class IdentityServiceBanTests : IDisposable
     }
 
     [Fact]
+    public async Task ChangePassword_WrongCurrentPassword_CountsAFailedAttemptAndChangesNothing()
+    {
+        var user = _db.AddUser("cp");
+        _userManager.FindByIdAsync(user.Id.ToString()).Returns(user);
+        _userManager.CheckPasswordAsync(user, "wrong").Returns(false);
+
+        var error = await Assert.ThrowsAsync<Intercon.Application.CustomExceptions.ValidationException>(
+            () => _service.ChangePasswordAsync(user.Id, "wrong", "new-password", default));
+
+        var item = Assert.Single(error.Errors);
+        Assert.Equal("currentPassword", item.PropertyName);
+        Assert.Equal("Current password is incorrect", item.ErrorMessage);
+        await _userManager.Received(1).AccessFailedAsync(user);
+        await _userManager.DidNotReceiveWithAnyArgs().ChangePasswordAsync(default!, default!, default!);
+    }
+
+    [Fact]
+    public async Task ChangePassword_LockedOutUser_GetsTheSameAnswerWithoutCheckingThePassword()
+    {
+        var user = _db.AddUser("cp-locked");
+        _userManager.FindByIdAsync(user.Id.ToString()).Returns(user);
+        _userManager.IsLockedOutAsync(user).Returns(true);
+
+        var error = await Assert.ThrowsAsync<Intercon.Application.CustomExceptions.ValidationException>(
+            () => _service.ChangePasswordAsync(user.Id, Password, "new-password", default));
+
+        Assert.Equal("Current password is incorrect", Assert.Single(error.Errors).ErrorMessage);
+        await _userManager.DidNotReceiveWithAnyArgs().CheckPasswordAsync(default!, default!);
+    }
+
+    [Fact]
+    public async Task ChangePassword_BannedUser_IsRejected()
+    {
+        var user = _db.AddUser("cp-banned", isBanned: true);
+        _userManager.FindByIdAsync(user.Id.ToString()).Returns(user);
+
+        await Assert.ThrowsAsync<AccountSuspendedException>(
+            () => _service.ChangePasswordAsync(user.Id, Password, "new-password", default));
+
+        await _userManager.DidNotReceiveWithAnyArgs().ChangePasswordAsync(default!, default!, default!);
+    }
+
+    [Fact]
+    public async Task ChangePassword_Success_RevokesOldTokensAndReturnsFreshPair()
+    {
+        var user = _db.AddUser("cp-ok");
+        _db.Context.RefreshTokens.Add(new RefreshToken { Token = "old-hash-1", UserId = user.Id });
+        _db.Context.RefreshTokens.Add(new RefreshToken { Token = "old-hash-2", UserId = user.Id });
+        await _db.Context.SaveChangesAsync();
+        _userManager.FindByIdAsync(user.Id.ToString()).Returns(user);
+        _userManager.CheckPasswordAsync(user, Password).Returns(true);
+        _userManager.ChangePasswordAsync(user, Password, "new-password").Returns(IdentityResult.Success);
+
+        var result = await _service.ChangePasswordAsync(user.Id, Password, "new-password", default);
+
+        Assert.Equal("refresh", result.RefreshToken);
+        var stored = Assert.Single(_db.Context.RefreshTokens.ToList()).Token;
+        Assert.Equal(Convert.ToBase64String(System.Security.Cryptography.SHA256.HashData("refresh"u8)), stored);
+        await _userManager.Received(1).ResetAccessFailedCountAsync(user);
+        await _userManager.DidNotReceive().AccessFailedAsync(user);
+    }
+
+    [Fact]
     public async Task ResetCode_IsStoredHashed_AndInvalidatedAfterFiveWrongAttempts()
     {
         var user = _db.AddUser("reset");

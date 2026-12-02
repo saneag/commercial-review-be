@@ -2,6 +2,7 @@
 using Intercon.Infrastructure.Options;
 using MailKit;
 using MailKit.Net.Smtp;
+using MailKit.Security;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MimeKit;
@@ -22,7 +23,8 @@ public class EmailService(
 
         try
         {
-            await client.ConnectAsync(_emailSettings.MailServer, _emailSettings.MailPort, false);
+            await client.ConnectAsync(
+                _emailSettings.MailServer, _emailSettings.MailPort, GetSecureSocketOptions(_emailSettings.MailPort));
         }
         catch (Exception)
         {
@@ -49,6 +51,10 @@ public class EmailService(
 
         await client.DisconnectAsync(true);
     }
+
+    // 465 uses implicit TLS; every other port (587) upgrades with STARTTLS.
+    public static SecureSocketOptions GetSecureSocketOptions(int port) =>
+        port == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls;
 
     private MimeMessage CreateEmailMessage(string sender, string recipient, string recipientName, string subject, string message)
     {

@@ -6,6 +6,7 @@ namespace Intercon.Application.Abstractions;
 public interface IIdentityService
 {
     Task<Tokens> LoginUserAsync(string email, string password, CancellationToken cancellationToken);
+    Task<Tokens> ChangePasswordAsync(int userId, string currentPassword, string newPassword, CancellationToken cancellationToken);
     Task<Tokens> RefreshTokenAsync(string refreshToken, CancellationToken cancellationToken);
     Task LogoutByRefreshTokenAsync(string refreshToken, CancellationToken cancellationToken);
     Task LogoutUserAsync(int userId, CancellationToken cancellationToken);

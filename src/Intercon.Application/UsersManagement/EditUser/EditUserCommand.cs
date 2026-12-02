@@ -13,7 +13,6 @@ public sealed record EditUserCommand(int UserId, EditUserDto Data, int? NewLogoI
 public sealed record EditUser
 {
     public int UserId { get; init; }
-    public string? Email { get; init; }
     public string? FirstName  { get; init; }
     public string? LastName  { get; init; }
     public int? AvatarId  { get; init; }
@@ -39,7 +38,6 @@ public sealed class EditUserCommandHandler(
         var userToEdit = new EditUser
         {
             UserId = command.UserId,
-            Email = command.Data.Email,
             FirstName = command.Data.FirstName,
             LastName = command.Data.LastName,
             AvatarId = command.NewLogoId,

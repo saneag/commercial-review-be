@@ -11,6 +11,11 @@ Do not open public issues for security problems.
 - Password reset: 6-digit random code stored as an HMAC, bound to the account email,
   invalidated after 5 wrong attempts; forgot/reset-password never reveal whether an
   email is registered. A successful reset revokes all refresh tokens.
+- `POST /api/users/change-password` (authenticated, 10/min): the current password is checked
+  like a login (wrong answers count toward lockout; locked-out accounts get the same
+  message), then all refresh tokens are revoked and a fresh pair is set for the caller.
+- The account email is immutable (`PUT /api/users/edit` ignores it) and unique
+  case-insensitively through a unique index on `NormalizedEmail`.
 - Refresh tokens are stored hashed (SHA-256). The refresh cookie is `SameSite=Strict`,
   the access cookie `Lax`; both are `HttpOnly` and `Secure` behind HTTPS.
 - CSRF: cookie-authenticated writes are rejected (403) unless `Origin`/`Referer` matches

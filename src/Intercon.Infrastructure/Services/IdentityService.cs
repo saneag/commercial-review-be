@@ -30,6 +30,9 @@ public class IdentityService(
     private static ValidationException BadCredentials() =>
         new([new ValidationError("Login", "Bad credentials")]);
 
+    private static ValidationException WrongCurrentPassword() =>
+        new("currentPassword", "Current password is incorrect");
+
     public async Task<Tokens> LoginUserAsync(string email, string password, CancellationToken cancellationToken)
     {
         var userDb = await userManager.FindByEmailAsync(email)
@@ -80,6 +83,57 @@ public class IdentityService(
 
             context.RefreshTokens.Add(userRefreshToken);
         }
+
+        await context.SaveChangesAsync(cancellationToken);
+
+        return tokens;
+    }
+
+    public async Task<Tokens> ChangePasswordAsync(
+        int userId, string currentPassword, string newPassword, CancellationToken cancellationToken)
+    {
+        var userDb = await userManager.FindByIdAsync(userId.ToString())
+            ?? throw new InvalidOperationException("User not found");
+
+        if (userDb.IsBanned)
+        {
+            throw new AccountSuspendedException();
+        }
+
+        // A locked-out account gets the same answer as a wrong password.
+        if (await userManager.IsLockedOutAsync(userDb))
+        {
+            throw WrongCurrentPassword();
+        }
+
+        if (!await userManager.CheckPasswordAsync(userDb, currentPassword))
+        {
+            await userManager.AccessFailedAsync(userDb);
+
+            throw WrongCurrentPassword();
+        }
+
+        var result = await userManager.ChangePasswordAsync(userDb, currentPassword, newPassword);
+
+        if (!result.Succeeded)
+        {
+            throw new ValidationException(
+                result.Errors.Select(e => new ValidationError("newPassword", e.Description)).ToArray());
+        }
+
+        await userManager.ResetAccessFailedCountAsync(userDb);
+
+        await context.RefreshTokens
+            .Where(x => x.UserId == userDb.Id)
+            .ExecuteDeleteAsync(cancellationToken);
+
+        var tokens = tokenService.CreateTokens(userDb.Id, (int)userDb.Role);
+
+        context.RefreshTokens.Add(new RefreshToken
+        {
+            Token = HashRefreshToken(tokens.RefreshToken),
+            UserId = userDb.Id
+        });
 
         await context.SaveChangesAsync(cancellationToken);
 

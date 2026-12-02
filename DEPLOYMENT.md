@@ -96,6 +96,11 @@ Behavior to know about on deploy:
 - Migration `HardenResetCodes` adds `ResetPasswordCodes.FailedAttempts` and deletes pending
   reset codes (codes are now stored hashed). The deploy launcher applies it through the
   `migrate` service.
+- Migration `EnforceUniqueEmail` makes the `EmailIndex` on `AspNetUsers.NormalizedEmail`
+  unique. It fails if two accounts share an email ignoring case; check first with
+  `SELECT "NormalizedEmail", count(*) FROM "AspNetUsers" GROUP BY 1 HAVING count(*) > 1;`.
+- `POST /api/users/change-password` shares the 10/minute limit and revokes the user's other
+  sessions; the email can no longer be changed through `PUT /api/users/edit`.
 - Uploads accept JPG, PNG and WebP up to 5 MB each (30 MB per request) and are served
   with `nosniff`, `Content-Disposition: inline` and a sandboxing CSP.
 
@@ -119,8 +124,10 @@ sudo journalctl --no-pager -o cat "_SYSTEMD_INVOCATION_ID=$RUN"
 
 Email password reset requires SMTP settings in server `.env` using
 `EmailSettings__MailServer`, `EmailSettings__MailPort`, `EmailSettings__Sender`,
-`EmailSettings__Password` and `EmailSettings__Ssl`. Registration/login do not
-require SMTP. The legacy demo seeder is disabled.
+`EmailSettings__SenderName` and `EmailSettings__Password`. Port 465 uses implicit TLS and any
+other port (for example 587) uses STARTTLS. Production uses a Gmail account with an app
+password (`smtp.gmail.com:465`). Registration/login do not require SMTP. The legacy demo
+seeder is disabled.
 
 ## Fresh setup
 

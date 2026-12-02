@@ -1,5 +1,6 @@
 ﻿using Intercon.Application.DataTransferObjects.User;
 using Intercon.Application.DataTransferObjects;
+using Intercon.Application.UsersManagement.ChangePassword;
 using Intercon.Application.UsersManagement.ForgotPassword;
 using Intercon.Application.UsersManagement.GetUser;
 using Intercon.Application.UsersManagement.GetUserTimeout;
@@ -121,6 +122,23 @@ public class IdentityController(IMediator mediator) : BaseController
         await mediator.Send(new ResetPasswordCommand(resetPasswordRequest), cancellationToken);
 
         return Ok();
+    }
+
+    [Authorize]
+    [HttpPost("change-password")]
+    [EnableRateLimiting(RateLimiting.StrictPolicy)]
+    [ProducesResponseType(typeof(GenericMessage), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ExceptionDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request,
+        CancellationToken cancellationToken)
+    {
+        var tokens = await mediator.Send(
+            new ChangePasswordCommand(HttpContext.User.GetUserId(), request), cancellationToken);
+
+        AuthCookies.Append(HttpContext, tokens);
+
+        return Ok(new GenericMessage("Password updated."));
     }
 
     [HttpGet("verify-reset-code")]

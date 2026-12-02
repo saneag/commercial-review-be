@@ -14,7 +14,6 @@ public interface IUserRepository
     Task<bool> DeleteUserAsync(int id, CancellationToken cancellationToken);
     Task<bool> UserExistsAsync(int id, CancellationToken cancellationToken);
     Task<bool> UserEmailExistsAsync(string userEmail, CancellationToken cancellationToken);
-    Task<bool> NewUserEmailIsFreeAsync(int userId, string userEmail, CancellationToken cancellationToken);
     Task<int> GetUserIdByEmailAsync(string email, CancellationToken cancellationToken);
     Task<PaginatedList<User>> GetPagedForAdminAsync(AdminUserParameters parameters, CancellationToken cancellationToken);
     Task SetBanAsync(int userId, bool isBanned, string? reason, CancellationToken cancellationToken);
