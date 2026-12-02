@@ -6,8 +6,6 @@ using Intercon.Domain.Identity;
 
 namespace Intercon.Application.UsersManagement.LoginUser;
 
-public record UserLoginResponse(Tokens Tokens);
-
 public sealed record LoginUserCommand(LoginUserDto Data) : ICommand<Tokens>;
 
 public sealed class LoginUserCommandHandler(IIdentityService identityService, IUserRepository userRepository)

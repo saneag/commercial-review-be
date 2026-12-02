@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Intercon.Application.CustomExceptions;
 using Intercon.Application.UsersManagement.LoginUser;
 using Intercon.Application.UsersManagement.RegisterUser;
@@ -28,6 +29,7 @@ namespace Intercon.Presentation.Controllers;
 public class IdentityController(IMediator mediator) : BaseController
 {
     [HttpPost("login")]
+    [EnableRateLimiting(RateLimiting.StrictPolicy)]
     [ProducesResponseType(typeof(UserIdentityDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ExceptionDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> LoginUser([FromBody] LoginUserDto userToLogin, CancellationToken cancellationToken)
@@ -40,6 +42,7 @@ public class IdentityController(IMediator mediator) : BaseController
     }
 
     [HttpPost("register")]
+    [EnableRateLimiting(RateLimiting.StrictPolicy)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ExceptionDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> RegisterUser([FromBody] RegisterUserDto userToAdd, CancellationToken cancellationToken)
@@ -51,6 +54,7 @@ public class IdentityController(IMediator mediator) : BaseController
 
     [AllowAnonymous]
     [HttpPost("refresh-token")]
+    [EnableRateLimiting(RateLimiting.RefreshPolicy)]
     [ProducesResponseType(typeof(UserIdentityDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> RefreshToken(CancellationToken cancellationToken)
@@ -95,17 +99,20 @@ public class IdentityController(IMediator mediator) : BaseController
                 await mediator.Send(new GetUserTimeoutQuery(currentUserId), cancellationToken)));
     }
 
+    [AllowAnonymous]
     [HttpPost("forgot-password")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
+    [EnableRateLimiting(RateLimiting.StrictPolicy)]
+    [ProducesResponseType(typeof(GenericMessage), StatusCodes.Status200OK)]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest forgotPasswordDto,
         CancellationToken cancellationToken)
     {
         await mediator.Send(new ForgotPasswordCommand(forgotPasswordDto.Email), cancellationToken);
 
-        return Ok();
+        return Ok(new GenericMessage("If the email is registered, a reset code has been sent."));
     }
 
     [HttpPost("reset-password")]
+    [EnableRateLimiting(RateLimiting.StrictPolicy)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest resetPasswordRequest,
@@ -117,12 +124,13 @@ public class IdentityController(IMediator mediator) : BaseController
     }
 
     [HttpGet("verify-reset-code")]
+    [EnableRateLimiting(RateLimiting.StrictPolicy)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> VerifyResetCode([FromQuery] string resetCode,
+    public async Task<IActionResult> VerifyResetCode([FromQuery] string email, [FromQuery] string code,
         CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new VerifyPasswordResetCodeQuery(resetCode), cancellationToken);
+        var result = await mediator.Send(new VerifyPasswordResetCodeQuery(email, code), cancellationToken);
 
         return result ? Ok() : BadRequest();
     }
@@ -163,3 +171,5 @@ public class IdentityController(IMediator mediator) : BaseController
     private static UserIdentityDto ToIdentity(UserDetailsDto user, int role, TimeoutDto? timeout) =>
         new(user.Id, user.FirstName, user.LastName, user.Email, user.AvatarPath, role, timeout);
 }
+
+public sealed record GenericMessage(string Message);

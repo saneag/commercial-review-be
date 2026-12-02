@@ -10,6 +10,6 @@ public interface IIdentityService
     Task LogoutByRefreshTokenAsync(string refreshToken, CancellationToken cancellationToken);
     Task LogoutUserAsync(int userId, CancellationToken cancellationToken);
     Task<string> GenerateResetPasswordCodeAsync(int userId);
-    Task<bool> VerifyResetPasswordCode(int userId, string resetPasswordCode);
-    Task<bool> VerifyResetPasswordCode(string resetPasswordCode);
+    Task<bool> VerifyResetPasswordCode(int userId, string resetPasswordCode, bool consume);
+    Task DeleteResetPasswordCodesAsync(int userId);
 }

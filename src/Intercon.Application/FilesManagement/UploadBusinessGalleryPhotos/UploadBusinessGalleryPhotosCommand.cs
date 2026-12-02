@@ -1,7 +1,7 @@
-﻿using Intercon.Application.Abstractions;
+﻿using FluentValidation;
+using Intercon.Application.Abstractions;
 using Intercon.Application.Abstractions.Messaging;
 using Intercon.Application.DataTransferObjects.Files;
-using Intercon.Application.Extensions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 
@@ -11,9 +11,7 @@ public sealed record UploadBusinessGalleryPhotosCommand(IEnumerable<IFormFile> G
 
 internal sealed class UploadBusinessGalleryPhotosCommandHandler(
     IBlobStorage blobStorage,
-    IFileRepository fileRepository,
-    IImageValidator imageValidator,
-    ILogger<UploadBusinessGalleryPhotosCommandHandler> logger) : ICommandHandler<UploadBusinessGalleryPhotosCommand, List<BusinessGalleryPhotoDto>>
+    IFileRepository fileRepository) : ICommandHandler<UploadBusinessGalleryPhotosCommand, List<BusinessGalleryPhotoDto>>
 {
     public async Task<List<BusinessGalleryPhotoDto>> Handle(UploadBusinessGalleryPhotosCommand request, CancellationToken cancellationToken)
     {
@@ -22,14 +20,6 @@ internal sealed class UploadBusinessGalleryPhotosCommandHandler(
         foreach (var image in request.GalleryPhotos)
         {
             if (image.Length == 0) continue;
-
-            var imageData = new ImageData(image.FileName, await image.GetBytesAsync());
-
-            if (!imageValidator.IsValidImage(imageData))
-            {
-                logger.LogWarning($"Invalid image format: {imageData.ContentType}");
-                continue;
-            }
 
             var blob = await blobStorage.UploadAsync(image, cancellationToken);
 
@@ -43,5 +33,13 @@ internal sealed class UploadBusinessGalleryPhotosCommandHandler(
         }
 
         return galleryPhotos;
+    }
+}
+
+public sealed class UploadBusinessGalleryPhotosCommandValidator : AbstractValidator<UploadBusinessGalleryPhotosCommand>
+{
+    public UploadBusinessGalleryPhotosCommandValidator(IImageValidator imageValidator)
+    {
+        this.RuleForGalleryPhotos(x => x.GalleryPhotos, imageValidator);
     }
 }

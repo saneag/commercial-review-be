@@ -9,6 +9,7 @@ using Intercon.Application.BusinessesManagement.GetPaginatedBusinesses;
 using Intercon.Application.CustomExceptions;
 using Intercon.Application.DataTransferObjects;
 using Intercon.Application.DataTransferObjects.Business;
+using Intercon.Application.FilesManagement;
 using Intercon.Domain.Pagination;
 using Intercon.Presentation.Extensions;
 using MediatR;
@@ -59,6 +60,7 @@ public class BusinessController(IMediator mediator) : BaseController
 
     [Authorize(Policy = AuthPolicies.CanCreateBusiness)]
     [HttpPost]
+    [RequestSizeLimit(ImageUploadRules.MaxRequestBytes)]
     [ProducesResponseType(typeof(BusinessDetailsDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ExceptionDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -75,6 +77,7 @@ public class BusinessController(IMediator mediator) : BaseController
 
     [Authorize]
     [HttpPut("{businessId}/edit")]
+    [RequestSizeLimit(ImageUploadRules.MaxRequestBytes)]
     [ProducesResponseType(typeof(BusinessDetailsDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ExceptionDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> EditBusiness([FromRoute] int businessId, [FromForm] EditBusinessRequest businessToEdit, CancellationToken cancellationToken)

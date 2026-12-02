@@ -1,11 +1,15 @@
 ﻿using FluentValidation;
 using Intercon.Application.Abstractions;
+using Intercon.Application.FilesManagement;
 
 namespace Intercon.Application.BusinessesManagement.CreateBusiness;
 
 public class CreateBusinessCommandValidator : AbstractValidator<CreateBusinessCommand>
 {
-    public CreateBusinessCommandValidator(IBusinessRepository businessRepository, IUserRepository userRepository)
+    public CreateBusinessCommandValidator(
+        IBusinessRepository businessRepository,
+        IUserRepository userRepository,
+        IImageValidator imageValidator)
     {
         RuleFor(x => x.UserId)
             .NotEmpty()
@@ -26,5 +30,17 @@ public class CreateBusinessCommandValidator : AbstractValidator<CreateBusinessCo
             .MaximumLength(500)
             .WithName(x => nameof(x.Data.ShortDescription));
 
+        RuleFor(x => x.Data.FullDescription)
+            .MaximumLength(20000)
+            .WithName(x => nameof(x.Data.FullDescription));
+
+        When(x => x.Data.Address != null, () =>
+        {
+            RuleFor(x => x.Data.Address.Street)
+                .MaximumLength(300)
+                .WithName(x => nameof(x.Data.Address.Street));
+        });
+
+        this.RuleForGalleryPhotos(x => x.Data.GalleryPhotos, imageValidator);
     }
 }

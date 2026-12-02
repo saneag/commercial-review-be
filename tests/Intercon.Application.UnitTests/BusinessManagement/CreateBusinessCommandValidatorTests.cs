@@ -23,7 +23,8 @@ public class CreateBusinessCommandValidatorTests
         _userRepositoryMock = Substitute.For<IUserRepository>();
         _validator = new CreateBusinessCommandValidator(
             businessRepository: _businessRepositoryMock,
-            userRepository: _userRepositoryMock);
+            userRepository: _userRepositoryMock,
+            imageValidator: Substitute.For<IImageValidator>());
 
         _ctx = new CancellationToken();
     }

@@ -35,11 +35,6 @@ public sealed class UploadFileValidator : AbstractValidator<UploadFileCommand>
             .WithMessage("No file uploaded");
 
         RuleFor(x => x.ImageData)
-            .MustAsync(async (data, ctx) =>
-            {
-                var fileData = new ImageData(data.FileName, await data.GetBytesAsync());
-
-                return imageValidator.IsValidImage(fileData);
-            }).WithMessage("Bad file type");
+            .MustBeValidImage(imageValidator);
     }
 }

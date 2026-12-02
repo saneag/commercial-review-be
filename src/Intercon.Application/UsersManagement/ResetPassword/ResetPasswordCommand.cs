@@ -1,10 +1,10 @@
-﻿using System.Data;
-using FluentValidation;
+﻿using FluentValidation;
 using Intercon.Application.Abstractions;
 using Intercon.Application.Abstractions.Messaging;
 using Intercon.Application.DataTransferObjects.User;
 using Intercon.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
+using ValidationException = Intercon.Application.CustomExceptions.ValidationException;
 
 namespace Intercon.Application.UsersManagement.ResetPassword;
 
@@ -12,25 +12,31 @@ public sealed record ResetPasswordCommand(ResetPasswordRequest ResetPasswordRequ
 
 internal sealed class ResetPasswordCommandHandler(UserManager<User> userManager, IIdentityService identityService, IEmailService emailService) : ICommandHandler<ResetPasswordCommand>
 {
+    public const string InvalidCodeMessage = "Invalid or expired reset password code";
+
     public async Task Handle(ResetPasswordCommand request, CancellationToken cancellationToken)
     {
         var user = await userManager.FindByEmailAsync(request.ResetPasswordRequest.Email);
 
-        if (user is null)
+        // An unknown email and a wrong code produce the same answer.
+        if (user is null
+            || !await identityService.VerifyResetPasswordCode(user.Id, request.ResetPasswordRequest.ResetPasswordCode, consume: true))
         {
-            return;
-        }
-
-        var result = await identityService.VerifyResetPasswordCode(user.Id, request.ResetPasswordRequest.ResetPasswordCode);
-
-        if (!result)
-        {
-            throw new DataException("Invalid or expired reset password code");
+            throw new ValidationException("ResetPasswordCode", InvalidCodeMessage);
         }
 
         var identityPasswordResetToken = await userManager.GeneratePasswordResetTokenAsync(user);
 
-        await userManager.ResetPasswordAsync(user, identityPasswordResetToken, request.ResetPasswordRequest.Password);
+        var result = await userManager.ResetPasswordAsync(user, identityPasswordResetToken, request.ResetPasswordRequest.Password);
+
+        if (!result.Succeeded)
+        {
+            throw new ValidationException(
+                result.Errors.Select(e => new CustomExceptions.ValidationError("Password", e.Description)).ToArray());
+        }
+
+        await identityService.DeleteResetPasswordCodesAsync(user.Id);
+        await identityService.LogoutUserAsync(user.Id, cancellationToken);
 
         await emailService.SendEmailAsync(
             user.Email,
@@ -42,18 +48,16 @@ $"{user.FirstName} {user.LastName}",
 
 public sealed class ResetPasswordCommandValidator: AbstractValidator<ResetPasswordCommand>
 {
-    public ResetPasswordCommandValidator(UserManager<User> userManager)
+    public ResetPasswordCommandValidator()
     {
         RuleFor(x => x.ResetPasswordRequest.Email)
             .NotEmpty()
             .EmailAddress()
-            .DependentRules(() =>
-            {
-                RuleFor(x => x.ResetPasswordRequest.Email)
-                    .MustAsync(async (email, _) => await userManager.FindByEmailAsync(email) is not null)
-                    .WithMessage("The email does not exist");
-            })
             .WithName(x => nameof(x.ResetPasswordRequest.Email));
+
+        RuleFor(x => x.ResetPasswordRequest.ResetPasswordCode)
+            .NotEmpty()
+            .WithName(x => nameof(x.ResetPasswordRequest.ResetPasswordCode));
 
         RuleFor(x => x.ResetPasswordRequest.Password)
             .NotEmpty()

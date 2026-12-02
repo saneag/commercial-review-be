@@ -13,26 +13,23 @@ public static class AuthCookies
 
     public static void Append(HttpContext context, Tokens tokens)
     {
-        context.Response.Cookies.Append(AccessToken, tokens.AccessToken, Options(context, "/"));
-        context.Response.Cookies.Append(RefreshToken, tokens.RefreshToken, Options(context, RefreshPath));
+        context.Response.Cookies.Append(AccessToken, tokens.AccessToken, Options(context, "/", SameSiteMode.Lax));
+        context.Response.Cookies.Append(RefreshToken, tokens.RefreshToken, Options(context, RefreshPath, SameSiteMode.Strict));
     }
 
     public static void Clear(HttpContext context)
     {
-        context.Response.Cookies.Delete(AccessToken, Options(context, "/"));
-        context.Response.Cookies.Delete(RefreshToken, Options(context, RefreshPath));
+        context.Response.Cookies.Delete(AccessToken, Options(context, "/", SameSiteMode.Lax));
+        context.Response.Cookies.Delete(RefreshToken, Options(context, RefreshPath, SameSiteMode.Strict));
     }
 
-    private static CookieOptions Options(HttpContext context, string path) => new()
+    // Request.IsHttps reflects X-Forwarded-Proto only when it came from a trusted proxy.
+    private static CookieOptions Options(HttpContext context, string path, SameSiteMode sameSite) => new()
     {
         HttpOnly = true,
-        SameSite = SameSiteMode.Lax,
-        Secure = IsHttps(context),
+        SameSite = sameSite,
+        Secure = context.Request.IsHttps,
         Path = path,
         MaxAge = Lifetime,
     };
-
-    private static bool IsHttps(HttpContext context) =>
-        context.Request.IsHttps
-        || string.Equals(context.Request.Headers["X-Forwarded-Proto"], "https", StringComparison.OrdinalIgnoreCase);
 }

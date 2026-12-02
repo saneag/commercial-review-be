@@ -3,6 +3,8 @@ using Intercon.Application.DataTransferObjects.User;
 using Intercon.Application.UsersManagement.DeleteUser;
 using Intercon.Application.UsersManagement.EditUser;
 using Intercon.Application.UsersManagement.GetUser;
+using Intercon.Application.UsersManagement.GetPublicUser;
+using Intercon.Application.FilesManagement;
 using Intercon.Application.UsersManagement.GetUsers;
 using Intercon.Presentation.Extensions;
 using MediatR;
@@ -16,18 +18,21 @@ namespace Intercon.Presentation.Controllers;
 [ApiController]
 public class UserController(IMediator mediator) : BaseController
 {
-    [HttpGet("{id}")]
-    [ProducesResponseType(typeof(UserDetailsDto), StatusCodes.Status200OK)]
+    [HttpGet("{id:int}")]
+    [ProducesResponseType(typeof(UserPublicDetailsDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetUser([FromRoute] int id, CancellationToken cancellationToken)
     {
-        var user = await mediator.Send(new GetUserQuery(id), cancellationToken);
+        var user = await mediator.Send(new GetPublicUserQuery(id), cancellationToken);
 
         return user == null ? NotFound() : Ok(user);
     }
 
+    [Authorize(Policy = AuthPolicies.AdminOrAbove)]
     [HttpGet]
     [ProducesResponseType(typeof(IEnumerable<UserDetailsDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> GetUsers(CancellationToken cancellationToken)
     {
         return Ok(await mediator.Send(new GetUsersQuery(), cancellationToken));
@@ -35,6 +40,7 @@ public class UserController(IMediator mediator) : BaseController
 
     [Authorize]
     [HttpPut("edit")]
+    [RequestSizeLimit(ImageUploadRules.MaxRequestBytes)]
     [ProducesResponseType(typeof(UserDetailsDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ExceptionDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

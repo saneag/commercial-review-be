@@ -1,5 +1,7 @@
 ﻿using Intercon.Application.Abstractions;
+using Intercon.Application.CustomExceptions;
 using Intercon.Application.Exceptions;
+using Intercon.Application.Options;
 using Intercon.Domain.Entities;
 using Intercon.Domain.Enums;
 using Intercon.Domain.Identity;
@@ -8,6 +10,8 @@ using Intercon.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace Intercon.Infrastructure.Services;
 
@@ -15,21 +19,38 @@ public class IdentityService(
     InterconDbContext context,
     UserManager<User> userManager,
     ITokenService tokenService,
-    IOptions<ResetPasswordSettings> resetPasswordSettings) : IIdentityService
+    IOptions<ResetPasswordSettings> resetPasswordSettings,
+    IOptions<JwtTokenSettings> jwtTokenSettings) : IIdentityService
 {
+    public const int MaxResetCodeAttempts = 5;
+
     private readonly ResetPasswordSettings _resetPasswordSettings = resetPasswordSettings.Value;
+    private readonly byte[] _pepper = Encoding.UTF8.GetBytes(jwtTokenSettings.Value.SymmetricSecurityKey);
+
+    private static ValidationException BadCredentials() =>
+        new([new ValidationError("Login", "Bad credentials")]);
 
     public async Task<Tokens> LoginUserAsync(string email, string password, CancellationToken cancellationToken)
     {
         var userDb = await userManager.FindByEmailAsync(email)
-            ?? throw new InvalidOperationException("Bad credentials");
+            ?? throw BadCredentials();
+
+        // A locked-out account gets the same answer as a wrong password.
+        if (await userManager.IsLockedOutAsync(userDb))
+        {
+            throw BadCredentials();
+        }
 
         var isPasswordValid = await userManager.CheckPasswordAsync(userDb, password);
 
         if (!isPasswordValid)
         {
-            throw new InvalidOperationException("Bad credentials");
+            await userManager.AccessFailedAsync(userDb);
+
+            throw BadCredentials();
         }
+
+        await userManager.ResetAccessFailedCountAsync(userDb);
 
         if (userDb.IsBanned)
         {
@@ -37,6 +58,7 @@ public class IdentityService(
         }
 
         var tokens = tokenService.CreateTokens(userDb.Id, (int)userDb.Role);
+        var tokenHash = HashRefreshToken(tokens.RefreshToken);
 
         var userRefreshTokenDb = await context.RefreshTokens.FirstOrDefaultAsync(
                 x => x.UserId == userDb.Id,
@@ -44,7 +66,7 @@ public class IdentityService(
 
         if (userRefreshTokenDb != null)
         {
-            userRefreshTokenDb.Token = tokens.RefreshToken;
+            userRefreshTokenDb.Token = tokenHash;
 
             userRefreshTokenDb.UpdatedDate = DateTime.UtcNow;
         }
@@ -52,7 +74,7 @@ public class IdentityService(
         {
             var userRefreshToken = new RefreshToken()
             {
-                Token = tokens.RefreshToken,
+                Token = tokenHash,
                 UserId = userDb.Id
             };
 
@@ -66,8 +88,10 @@ public class IdentityService(
 
     public async Task<Tokens> RefreshTokenAsync(string refreshToken, CancellationToken cancellationToken)
     {
+        var presentedHash = HashRefreshToken(refreshToken);
+
         var refreshTokenFromDb = await context.RefreshTokens.FirstOrDefaultAsync(
-            x => x.Token == refreshToken && x.IsActive,
+            x => x.Token == presentedHash && x.IsActive,
             cancellationToken) ?? throw new InvalidOperationException("Invalid refresh token");
 
         var user = await context.Users
@@ -82,12 +106,13 @@ public class IdentityService(
 
         var newJwtToken = tokenService.CreateTokens(refreshTokenFromDb.UserId, (int)user.Role)
             ?? throw new InvalidOperationException("Invalid attempt to create token");
+        var newHash = HashRefreshToken(newJwtToken.RefreshToken);
 
         // Refresh tokens are single-use: only the request that still holds the current one may rotate it.
         var rotated = await context.RefreshTokens
-            .Where(x => x.Id == refreshTokenFromDb.Id && x.Token == refreshToken)
+            .Where(x => x.Id == refreshTokenFromDb.Id && x.Token == presentedHash)
             .ExecuteUpdateAsync(
-                x => x.SetProperty(t => t.Token, newJwtToken.RefreshToken)
+                x => x.SetProperty(t => t.Token, newHash)
                       .SetProperty(t => t.UpdatedDate, DateTime.UtcNow),
                 cancellationToken);
 
@@ -101,8 +126,10 @@ public class IdentityService(
 
     public async Task LogoutByRefreshTokenAsync(string refreshToken, CancellationToken cancellationToken)
     {
+        var presentedHash = HashRefreshToken(refreshToken);
+
         await context.RefreshTokens
-            .Where(x => x.Token == refreshToken)
+            .Where(x => x.Token == presentedHash)
             .ExecuteDeleteAsync(cancellationToken);
     }
 
@@ -115,13 +142,14 @@ public class IdentityService(
 
     public async Task<string> GenerateResetPasswordCodeAsync(int userId)
     {
-        var random = new Random();
-        var resetPasswordCode = random.Next(100000, 999999).ToString();
+        var resetPasswordCode = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
+
+        await DeleteResetPasswordCodesAsync(userId);
 
         await context.ResetPasswordCodes.AddAsync(new ResetPasswordCode()
         {
             UserId = userId,
-            Code = resetPasswordCode,
+            Code = HashResetCode(userId, resetPasswordCode),
             ValidUntilDate = DateTime.UtcNow + TimeSpan.FromMinutes(_resetPasswordSettings.CodeExpirationTimeInMinutes)
         });
 
@@ -130,26 +158,50 @@ public class IdentityService(
         return resetPasswordCode;
     }
 
-    public async Task<bool> VerifyResetPasswordCode(int userId, string resetPasswordCode)
+    public async Task<bool> VerifyResetPasswordCode(int userId, string resetPasswordCode, bool consume)
     {
         var code = await context.ResetPasswordCodes.FirstOrDefaultAsync(
             x => x.UserId == userId
-            && x.Code == resetPasswordCode
-            && x.ValidUntilDate > DateTime.UtcNow);
+            && x.ValidUntilDate > DateTime.UtcNow
+            && x.FailedAttempts < MaxResetCodeAttempts);
 
         if (code == null) return false;
 
-        context.ResetPasswordCodes.Remove(code);
-        await context.SaveChangesAsync();
+        var expected = Encoding.UTF8.GetBytes(code.Code);
+        var actual = Encoding.UTF8.GetBytes(HashResetCode(userId, resetPasswordCode ?? string.Empty));
 
-        return true;
+        if (CryptographicOperations.FixedTimeEquals(expected, actual))
+        {
+            if (consume)
+            {
+                context.ResetPasswordCodes.Remove(code);
+                await context.SaveChangesAsync();
+            }
+
+            return true;
+        }
+
+        await context.ResetPasswordCodes
+            .Where(x => x.Id == code.Id)
+            .ExecuteUpdateAsync(x => x.SetProperty(c => c.FailedAttempts, c => c.FailedAttempts + 1));
+
+        await context.ResetPasswordCodes
+            .Where(x => x.Id == code.Id && x.FailedAttempts >= MaxResetCodeAttempts)
+            .ExecuteDeleteAsync();
+
+        return false;
     }
-    public async Task<bool> VerifyResetPasswordCode(string resetPasswordCode)
+
+    public async Task DeleteResetPasswordCodesAsync(int userId)
     {
-        var code = await context.ResetPasswordCodes.FirstOrDefaultAsync(
-            x => x.Code == resetPasswordCode
-                 && x.ValidUntilDate > DateTime.UtcNow);
-
-        return code != null;
+        await context.ResetPasswordCodes
+            .Where(x => x.UserId == userId)
+            .ExecuteDeleteAsync();
     }
+
+    private static string HashRefreshToken(string refreshToken) =>
+        Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(refreshToken)));
+
+    private string HashResetCode(int userId, string code) =>
+        Convert.ToBase64String(HMACSHA256.HashData(_pepper, Encoding.UTF8.GetBytes($"{userId}:{code}")));
 }

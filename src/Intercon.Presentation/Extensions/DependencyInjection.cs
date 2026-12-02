@@ -5,9 +5,10 @@ using Intercon.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using System.Text;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.DataProtection;
 using Intercon.Application.Options;
 using Intercon.Domain.Enums;
 using Intercon.Infrastructure.Options;
@@ -35,13 +36,24 @@ public static class DependencyInjection
 
         services.AddSwaggerConfiguration();
 
-        services.AddCors(options =>
+        var allowedOrigins = ProxyConfiguration.AllowedCorsOrigins(configuration);
+        if (allowedOrigins.Length > 0)
         {
-            options.AddPolicy("AllowAll",
-                builder => builder.AllowAnyOrigin()
-                    .AllowAnyMethod()
-                    .AllowAnyHeader());
-        });
+            services.AddCors(options => options.AddDefaultPolicy(builder => builder
+                .WithOrigins(allowedOrigins)
+                .AllowAnyMethod()
+                .AllowAnyHeader()
+                .AllowCredentials()));
+        }
+
+        services.AddAppForwardedHeaders(configuration);
+        services.AddAppRateLimiting();
+
+        var keysPath = configuration["DataProtection:KeysPath"];
+        if (!string.IsNullOrWhiteSpace(keysPath))
+        {
+            services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+        }
 
         services.AddProblemDetails();
         services.AddApiVersioning();
@@ -54,10 +66,13 @@ public static class DependencyInjection
                 options.SignIn.RequireConfirmedAccount = false;
                 options.User.RequireUniqueEmail = true;
                 options.Password.RequireDigit = false;
-                options.Password.RequiredLength = 6;
+                options.Password.RequiredLength = 8;
                 options.Password.RequireNonAlphanumeric = false;
                 options.Password.RequireUppercase = false;
                 options.Password.RequireLowercase = false;
+                options.Lockout.AllowedForNewUsers = true;
+                options.Lockout.MaxFailedAccessAttempts = 5;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
             })
             .AddRoles<IdentityRole<int>>()
             .AddEntityFrameworkStores<InterconDbContext>()
@@ -170,19 +185,9 @@ public static class DependencyInjection
                 Scheme = "Bearer"
             });
 
-            options.AddSecurityRequirement(new OpenApiSecurityRequirement
+            options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
             {
-                {
-                    new OpenApiSecurityScheme
-                    {
-                        Reference = new OpenApiReference
-                        {
-                            Type=ReferenceType.SecurityScheme,
-                            Id="Bearer"
-                        }
-                    },
-                    new string[]{}
-                }
+                [new OpenApiSecuritySchemeReference("Bearer", document)] = []
             });
         });
     }
@@ -192,5 +197,6 @@ public static class DependencyInjection
         services.Configure<JwtTokenSettings>(cfg.GetSection(nameof(JwtTokenSettings)));
         services.Configure<EmailSettings>(cfg.GetSection(nameof(EmailSettings)));
         services.Configure<ResetPasswordSettings>(cfg.GetSection(nameof(ResetPasswordSettings)));
+        services.Configure<Intercon.Presentation.Options.CorsSettings>(cfg.GetSection("Cors"));
     }
 }

@@ -7,7 +7,9 @@ x-backend-build: &backend-build
 services:
   migrate:
     build: *backend-build
-    env_file: .env
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      ConnectionStrings__DefaultConnection: ${ConnectionStrings__DefaultConnection:?set ConnectionStrings__DefaultConnection in .env}
     command: ["--migrate"]
     extra_hosts: ["host.docker.internal:host-gateway"]
     networks: [home-apps]
@@ -20,7 +22,7 @@ services:
         condition: service_completed_successfully
     ports: ["127.0.0.1:${BACKEND_PORT:-5007}:8080"]
     extra_hosts: ["host.docker.internal:host-gateway"]
-    volumes: ["uploads_data:/app/uploads", "data_protection:/root/.aspnet/DataProtection-Keys"]
+    volumes: ["uploads_data:/app/uploads", "data_protection:/app/data-protection-keys"]
     networks:
       home-apps:
         aliases: [commercial-review-api]

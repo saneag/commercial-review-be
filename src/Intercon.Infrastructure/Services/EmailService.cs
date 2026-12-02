@@ -1,5 +1,6 @@
 ﻿using Intercon.Application.Abstractions;
 using Intercon.Infrastructure.Options;
+using MailKit;
 using MailKit.Net.Smtp;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -42,7 +43,7 @@ public class EmailService(
 
         _logger.LogInformation($"Sending email to {recipientEmail} with subject {subject}");
 
-        var response = await client.SendAsync(emailMessage);
+        var response = await client.SendAsync(new SendRequest(emailMessage));
 
         _logger.LogInformation($"Response: {response}");
 

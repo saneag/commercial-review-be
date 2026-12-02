@@ -1,4 +1,5 @@
 using Intercon.Application.Abstractions;
+using Intercon.Application.FilesManagement;
 using Microsoft.AspNetCore.Http;
 
 namespace Intercon.Infrastructure.Services;
@@ -10,10 +11,9 @@ public class LocalFileStorageService : IBlobStorage
 
     public async Task<string> UploadAsync(IFormFile file, CancellationToken cancellationToken)
     {
-        var extensions = new[] { ".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif" };
-        var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
-        if (!extensions.Contains(extension) || file.Length > 10 * 1024 * 1024)
-            throw new ArgumentException("Upload an image of at most 10 MB.");
+        var extension = ImageUploadRules.ExtensionOf(file.FileName);
+        if (!ImageUploadRules.AllowedExtensions.Contains(extension) || file.Length > ImageUploadRules.MaxBytes)
+            throw new ArgumentException("Upload a JPG, PNG or WebP image of at most 5 MB.");
         Directory.CreateDirectory(root);
         var name = $"{Guid.NewGuid():N}{extension}";
         await using var stream = File.Create(Path.Combine(root, name));

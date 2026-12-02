@@ -11,6 +11,7 @@ public class ResetPasswordCodeConfiguration : IEntityTypeConfiguration<ResetPass
         builder.HasKey(r => r.Id);
 
         builder.Property(r => r.Code).IsRequired();
+        builder.Property(r => r.FailedAttempts).HasDefaultValue(0);
         builder.Property(r => r.UserId).IsRequired();
 
         builder.HasOne(r => r.User)

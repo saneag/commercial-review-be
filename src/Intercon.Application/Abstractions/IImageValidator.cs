@@ -1,8 +1,8 @@
-﻿using Intercon.Domain.Abstractions;
+﻿using Microsoft.AspNetCore.Http;
 
 namespace Intercon.Application.Abstractions;
 
 public interface IImageValidator
 {
-    bool IsValidImage(IFileData file);
+    Task<bool> IsValidImageAsync(IFormFile file, CancellationToken cancellationToken);
 }

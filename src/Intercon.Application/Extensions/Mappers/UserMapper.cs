@@ -39,6 +39,17 @@ public static class UserMapper
         };
     }
 
+    public static UserPublicDetailsDto ToUserPublicDetailsDto(this User user)
+    {
+        return new UserPublicDetailsDto
+        {
+            Id = user.Id,
+            FirstName = user.FirstName,
+            LastName = user.LastName,
+            AvatarPath = user.Avatar?.Path
+        };
+    }
+
     public static UserDetailsDto ToUserDetailsDto(this User user)
     {
         return new UserDetailsDto(
