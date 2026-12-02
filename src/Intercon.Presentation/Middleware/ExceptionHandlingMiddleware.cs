@@ -69,6 +69,7 @@ public class ExceptionHandlingMiddleware
             ForbiddenException => Simple(StatusCodes.Status403Forbidden, "Forbidden", exception),
             ConflictException => Simple(StatusCodes.Status409Conflict, "Conflict", exception),
             AccountSuspendedException => Simple(StatusCodes.Status403Forbidden, "AccountSuspended", exception),
+            ServiceUnavailableException => Simple(StatusCodes.Status503ServiceUnavailable, "ServiceUnavailable", exception),
             NotFoundException => Simple(StatusCodes.Status404NotFound, "NotFound", exception),
             #if DEBUG
             _ => new ExceptionDetails(
