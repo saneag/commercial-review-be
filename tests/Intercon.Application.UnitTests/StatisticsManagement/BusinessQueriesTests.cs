@@ -75,10 +75,10 @@ public class BusinessQueriesTests
         var data = new EditBusinessRequest(null, null, null, null, null, null, null, null);
 
         await Assert.ThrowsAsync<ForbiddenException>(() =>
-            handler.Handle(new EditBusinessCommand(8, 3, data, null), default));
+            handler.Handle(new EditBusinessCommand(8, 3, data), default));
 
-        await handler.Handle(new EditBusinessCommand(8, 3, data, null, IsAdmin: true), default);
-        await handler.Handle(new EditBusinessCommand(7, 3, data, null), default);
+        await handler.Handle(new EditBusinessCommand(8, 3, data, IsAdmin: true), default);
+        await handler.Handle(new EditBusinessCommand(7, 3, data), default);
 
         await _businesses.Received(2).UpdateBusinessAsync(3, data, null, Arg.Any<CancellationToken>());
     }

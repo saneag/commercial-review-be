@@ -9,7 +9,6 @@ using Intercon.Application.BusinessesManagement.GetPaginatedBusinesses;
 using Intercon.Application.CustomExceptions;
 using Intercon.Application.DataTransferObjects;
 using Intercon.Application.DataTransferObjects.Business;
-using Intercon.Application.FilesManagement.UploadFile;
 using Intercon.Domain.Pagination;
 using Intercon.Presentation.Extensions;
 using MediatR;
@@ -82,18 +81,7 @@ public class BusinessController(IMediator mediator) : BaseController
     {
         var currentUserId = HttpContext.User.GetUserId();
 
-        int? newLogoId = null!;
-        if (businessToEdit.Logo is not null)
-        {
-            var logoFileData = await mediator.Send(new UploadFileCommand(businessToEdit.Logo), cancellationToken);
-
-            if (logoFileData is null)
-                throw new ValidationException("logo","Can not upload image file");
-
-            newLogoId = logoFileData.Id;
-        }
-        
-        var updatedBusiness = await mediator.Send(new EditBusinessCommand(currentUserId, businessId, businessToEdit, newLogoId, HttpContext.User.IsAdminOrSuperAdmin()), cancellationToken);
+        var updatedBusiness = await mediator.Send(new EditBusinessCommand(currentUserId, businessId, businessToEdit, HttpContext.User.IsAdminOrSuperAdmin()), cancellationToken);
 
         return Ok(updatedBusiness);
     }

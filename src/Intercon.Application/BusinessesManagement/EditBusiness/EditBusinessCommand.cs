@@ -1,5 +1,6 @@
 ﻿using Intercon.Application.Abstractions;
 using Intercon.Application.Abstractions.Messaging;
+using Intercon.Application.CustomExceptions;
 using Intercon.Application.BusinessesManagement.DeleteBusinessGalleryPhoto;
 using Intercon.Application.DataTransferObjects;
 using Intercon.Application.DataTransferObjects.Business;
@@ -17,7 +18,6 @@ public sealed record EditBusinessCommand(
         int CurrentUserId, 
         int BusinessId, 
         EditBusinessRequest Data, 
-        int? NewLogoId,
         bool IsAdmin = false) 
     : ICommand<BusinessDetailsDto?>;
 
@@ -35,37 +35,58 @@ public sealed class EditBusinessCommandHandler(
             throw new ForbiddenException("You are not the owner of this business");
         }
 
-        if (command.NewLogoId is not null)
+        int? newLogoId = null;
+        int? oldLogoId = null;
+        if (command.Data.Logo is not null)
         {
-            var businessOldLogoId = 
-                await businessRepository.GetBusinessLogoIdAsync(command.BusinessId, cancellationToken);
+            var logo = await mediator.Send(new UploadFileCommand(command.Data.Logo), cancellationToken)
+                       ?? throw new ValidationException("logo", "Can not upload image file");
 
-            if (businessOldLogoId is not null)
-                await mediator.Send(new DeleteFileCommand(businessOldLogoId.Value), cancellationToken);
+            newLogoId = logo.Id;
+            oldLogoId = await businessRepository.GetBusinessLogoIdAsync(command.BusinessId, cancellationToken);
         }
 
-        if (command.Data.PhotosToDelete is not null && command.Data.PhotosToDelete.Length != 0)
+        Business? business;
+        try
         {
-            foreach (var photoId in command.Data.PhotosToDelete)
+            if (command.Data.PhotosToDelete is not null && command.Data.PhotosToDelete.Length != 0)
             {
-                await mediator.Send(new DeleteBusinessGalleryPhotoCommand(command.BusinessId, command.CurrentUserId, photoId, command.IsAdmin), cancellationToken);
+                foreach (var photoId in command.Data.PhotosToDelete)
+                {
+                    await mediator.Send(new DeleteBusinessGalleryPhotoCommand(command.BusinessId, command.CurrentUserId, photoId, command.IsAdmin), cancellationToken);
+                }
             }
-        }
 
-        if (command.Data.GalleryPhotos is not null && command.Data.GalleryPhotos.Any())
-        {
-            await mediator.Send(new UploadBusinessGalleryPhotosCommand(
-                    command.Data.GalleryPhotos, command.BusinessId),
+            if (command.Data.GalleryPhotos is not null && command.Data.GalleryPhotos.Any())
+            {
+                await mediator.Send(new UploadBusinessGalleryPhotosCommand(
+                        command.Data.GalleryPhotos, command.BusinessId),
+                    cancellationToken);
+            }
+
+            business = await businessRepository.UpdateBusinessAsync(
+                command.BusinessId,
+                command.Data,
+                newLogoId,
                 cancellationToken);
         }
+        catch when (newLogoId is not null)
+        {
+            await mediator.Send(new DeleteFileCommand(newLogoId.Value), CancellationToken.None);
+            throw;
+        }
 
-        var business = await businessRepository.UpdateBusinessAsync(
-            command.BusinessId,
-            command.Data,
-            command.NewLogoId,
-            cancellationToken);
+        if (business is null)
+        {
+            if (newLogoId is not null)
+                await mediator.Send(new DeleteFileCommand(newLogoId.Value), cancellationToken);
 
-        if (business is null) return null;
+            return null;
+        }
+
+        // The previous logo is only removed once the new one is saved.
+        if (newLogoId is not null && oldLogoId is not null)
+            await mediator.Send(new DeleteFileCommand(oldLogoId.Value), cancellationToken);
 
         return new BusinessDetailsDto(
             business.Id,
