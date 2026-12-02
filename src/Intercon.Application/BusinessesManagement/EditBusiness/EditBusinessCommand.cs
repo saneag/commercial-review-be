@@ -17,7 +17,8 @@ public sealed record EditBusinessCommand(
         int CurrentUserId, 
         int BusinessId, 
         EditBusinessRequest Data, 
-        int? NewLogoId) 
+        int? NewLogoId,
+        bool IsAdmin = false) 
     : ICommand<BusinessDetailsDto?>;
 
 public sealed class EditBusinessCommandHandler(
@@ -26,6 +27,14 @@ public sealed class EditBusinessCommandHandler(
 {
     public async Task<BusinessDetailsDto?> Handle(EditBusinessCommand command, CancellationToken cancellationToken)
     {
+        var existing = await businessRepository.GetBusinessByIdAsync(command.BusinessId, cancellationToken)
+                       ?? throw new NotFoundException("Business");
+
+        if (!command.IsAdmin && existing.OwnerId != command.CurrentUserId)
+        {
+            throw new ForbiddenException("You are not the owner of this business");
+        }
+
         if (command.NewLogoId is not null)
         {
             var businessOldLogoId = 
@@ -39,7 +48,7 @@ public sealed class EditBusinessCommandHandler(
         {
             foreach (var photoId in command.Data.PhotosToDelete)
             {
-                await mediator.Send(new DeleteBusinessGalleryPhotoCommand(command.BusinessId, command.CurrentUserId, photoId), cancellationToken);
+                await mediator.Send(new DeleteBusinessGalleryPhotoCommand(command.BusinessId, command.CurrentUserId, photoId, command.IsAdmin), cancellationToken);
             }
         }
 

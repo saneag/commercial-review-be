@@ -10,6 +10,8 @@ using Intercon.Application.Options;
 using Intercon.Domain.Enums;
 using Intercon.Infrastructure.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace Intercon.Presentation.Extensions;
 
@@ -92,6 +94,29 @@ public static class DependencyInjection
             options.Events = new JwtBearerEvents
             {
                 // Browsers send the token as an HttpOnly cookie; the Authorization header still wins.
+                // Banned, deleted or re-roled users are rejected so stale tokens stop working at once.
+                OnTokenValidated = async context =>
+                {
+                    var userId = context.Principal?.FindFirstValue(JwtClaimType.UserId);
+                    var role = context.Principal?.FindFirstValue(JwtClaimType.Role);
+
+                    if (!int.TryParse(userId, out var id) || !int.TryParse(role, out var roleValue))
+                    {
+                        context.Fail("Invalid token claims");
+                        return;
+                    }
+
+                    var db = context.HttpContext.RequestServices.GetRequiredService<InterconDbContext>();
+                    var user = await db.Users.AsNoTracking()
+                        .Where(u => u.Id == id)
+                        .Select(u => new { u.IsBanned, u.Role })
+                        .FirstOrDefaultAsync(context.HttpContext.RequestAborted);
+
+                    if (user is null || user.IsBanned || (int)user.Role != roleValue)
+                    {
+                        context.Fail("Account is unavailable");
+                    }
+                },
                 OnMessageReceived = context =>
                 {
                     if (string.IsNullOrEmpty(context.Token)
@@ -103,6 +128,18 @@ public static class DependencyInjection
                     return Task.CompletedTask;
                 }
             };
+        });
+
+        services.AddAuthorization(options =>
+        {
+            options.AddPolicy(AuthPolicies.AtLeastBusinessman, policy => policy.RequireRole(
+                ((int)Role.Admin).ToString(), ((int)Role.SuperAdmin).ToString(), ((int)Role.Businessman).ToString()));
+            options.AddPolicy(AuthPolicies.CanCreateBusiness, policy => policy.RequireRole(
+                ((int)Role.SuperAdmin).ToString(), ((int)Role.Businessman).ToString()));
+            options.AddPolicy(AuthPolicies.AdminOrAbove, policy => policy.RequireRole(
+                ((int)Role.Admin).ToString(), ((int)Role.SuperAdmin).ToString()));
+            options.AddPolicy(AuthPolicies.SuperAdminOnly, policy => policy.RequireRole(
+                ((int)Role.SuperAdmin).ToString()));
         });
 
         return services;

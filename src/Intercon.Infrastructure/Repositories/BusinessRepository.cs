@@ -33,6 +33,20 @@ public class BusinessRepository(InterconDbContext context)
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<PaginatedList<Business>> GetPaginatedByUserAsync(int userId, UserBusinessParameters parameters, CancellationToken cancellationToken)
+    {
+        var businesses = context.Businesses
+            .AsNoTracking()
+            .Include(x => x.Logo)
+            .Include(x => x.GalleryPhotos)
+            .Where(x => x.OwnerId == userId)
+            .OrderByDescending(x => x.CreatedDate)
+            .ThenByDescending(x => x.Id);
+
+        return await PaginatedList<Business>
+            .ToPagedList(businesses, parameters.PageNumber, parameters.PageSize);
+    }
+
     public async Task<IEnumerable<Business>> GetAllBusinessesAsync(CancellationToken cancellationToken)
     {
         return await context.Businesses

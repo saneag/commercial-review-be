@@ -1,4 +1,5 @@
 ﻿using Intercon.Application.CustomExceptions;
+using Intercon.Application.Exceptions;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Intercon.Presentation.Middleware;
@@ -65,6 +66,10 @@ public class ExceptionHandlingMiddleware
                 "Validation error",
                 "One or more validation errors has occurred",
                 validationException.Errors),
+            ForbiddenException => Simple(StatusCodes.Status403Forbidden, "Forbidden", exception),
+            ConflictException => Simple(StatusCodes.Status409Conflict, "Conflict", exception),
+            AccountSuspendedException => Simple(StatusCodes.Status403Forbidden, "AccountSuspended", exception),
+            NotFoundException => Simple(StatusCodes.Status404NotFound, "NotFound", exception),
             #if DEBUG
             _ => new ExceptionDetails(
                 StatusCodes.Status500InternalServerError,
@@ -82,6 +87,9 @@ public class ExceptionHandlingMiddleware
             #endif
         };
     }
+
+    private static ExceptionDetails Simple(int status, string title, Exception exception) =>
+        new(status, title, title, exception.Message, new object[] { new ValidationError(string.Empty, exception.Message) });
 
     #if DEBUG
     private static IEnumerable<object> GetAllInheritExceptionsMessages(Exception? exception)

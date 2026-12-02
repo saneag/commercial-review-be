@@ -7,5 +7,5 @@ public record RegisterUserDto
     public string Email { get; init; } = string.Empty;
     public string Password { get; init; } = string.Empty;
 
-    public int Role { get; init; }
+    public AccountType AccountType { get; init; }
 }

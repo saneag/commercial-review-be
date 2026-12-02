@@ -19,7 +19,7 @@ internal sealed class DeleteUserCommandHandler(
             return;
         }
 
-        var filePath = usedDb.Avatar!.Path;
+        var filePath = usedDb.Avatar?.Path;
 
         var result = await userRepository.DeleteUserAsync(command.Id, cancellationToken);
 
@@ -27,7 +27,7 @@ internal sealed class DeleteUserCommandHandler(
         {
             var deleteBlobResult = await blobStorage.DeleteAsync(filePath, cancellationToken);
 
-            if (deleteBlobResult)
+            if (deleteBlobResult && usedDb.Avatar is not null)
             {
                 await fileRepository.DeleteAsync(usedDb.Avatar.Id, cancellationToken);
             }

@@ -16,6 +16,9 @@ public class User : IdentityUser<int>
     public override string Email { get; set; } = null!;
 #pragma warning restore CS8765 // Nullability of type of parameter doesn't match overridden member (possibly because of nullability attributes).
     public Role Role { get; set; }
+    public bool IsBanned { get; set; }
+    public DateTime? BannedAt { get; set; }
+    public string? BanReason { get; set; }
 
     public int? AvatarId { get; set; }
 
