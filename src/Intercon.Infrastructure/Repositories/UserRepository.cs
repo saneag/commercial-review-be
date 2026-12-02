@@ -151,6 +151,32 @@ public class UserRepository(
                 cancellationToken);
     }
 
+    public async Task SetTimeoutAsync(int userId, DateTime? until, string reason, CancellationToken cancellationToken)
+    {
+        var now = DateTime.UtcNow;
+
+        await context.Users
+            .Where(x => x.Id == userId)
+            .ExecuteUpdateAsync(
+                x => x.SetProperty(u => u.IsTimedOut, true)
+                      .SetProperty(u => u.TimeoutUntil, until)
+                      .SetProperty(u => u.TimeoutReason, reason)
+                      .SetProperty(u => u.TimeoutAt, now),
+                cancellationToken);
+    }
+
+    public async Task ClearTimeoutAsync(int userId, CancellationToken cancellationToken)
+    {
+        await context.Users
+            .Where(x => x.Id == userId)
+            .ExecuteUpdateAsync(
+                x => x.SetProperty(u => u.IsTimedOut, false)
+                      .SetProperty(u => u.TimeoutUntil, (DateTime?)null)
+                      .SetProperty(u => u.TimeoutReason, (string?)null)
+                      .SetProperty(u => u.TimeoutAt, (DateTime?)null),
+                cancellationToken);
+    }
+
     public async Task SetRoleAsync(int userId, Role role, CancellationToken cancellationToken)
     {
         await context.Users

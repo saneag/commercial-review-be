@@ -9,7 +9,9 @@ using Intercon.Application.DataTransferObjects.Comment;
 using Intercon.Application.DataTransferObjects.Report;
 using Intercon.Application.Exceptions;
 using Intercon.Application.ReviewsManagement.DeleteReview;
+using Intercon.Application.UsersManagement;
 using Intercon.Application.UsersManagement.BanUser;
+using Intercon.Application.UsersManagement.TimeoutUser;
 using Intercon.Domain.Entities;
 using Intercon.Domain.Enums;
 using Intercon.Domain.Pagination;
@@ -143,7 +145,8 @@ public sealed record ResolveReportCommand(
     int ActorId,
     Role ActorRole,
     ResolveReportAction Action,
-    string? BanReason) : ICommand;
+    string? BanReason,
+    int? DurationHours = null) : ICommand;
 
 public sealed class ResolveReportCommandValidator : AbstractValidator<ResolveReportCommand>
 {
@@ -151,6 +154,10 @@ public sealed class ResolveReportCommandValidator : AbstractValidator<ResolveRep
     {
         RuleFor(x => x.Action).IsInEnum();
         RuleFor(x => x.BanReason).MaximumLength(500);
+        RuleFor(x => x.BanReason).NotEmpty().When(x => x.Action == ResolveReportAction.TimeoutUser);
+        RuleFor(x => x.DurationHours).Must(TimeoutDurations.IsAllowed)
+            .When(x => x.Action == ResolveReportAction.TimeoutUser)
+            .WithMessage(TimeoutDurations.InvalidMessage);
     }
 }
 
@@ -178,6 +185,19 @@ internal sealed class ResolveReportCommandHandler(
 
         var target = await reportRepository.GetTargetAsync(report.TargetType, report.TargetId, report.BusinessId, cancellationToken)
                      ?? throw new NotFoundException("Report target");
+
+        if (command.Action == ResolveReportAction.TimeoutUser)
+        {
+            await mediator.Send(
+                new TimeoutUserCommand(command.ActorId, command.ActorRole, target.OwnerId, command.DurationHours, command.BanReason),
+                cancellationToken);
+
+            await reportRepository.CloseOpenForTargetAsync(
+                report.TargetType, report.TargetId, report.BusinessId, ReportResolution.UserTimedOut, command.ActorId, cancellationToken);
+            await reportRepository.CloseAsync(
+                report.Id, ReportStatus.Resolved, ReportResolution.UserTimedOut, command.ActorId, cancellationToken);
+            return;
+        }
 
         var reason = string.IsNullOrWhiteSpace(command.BanReason)
             ? $"Banned after report #{report.Id}"

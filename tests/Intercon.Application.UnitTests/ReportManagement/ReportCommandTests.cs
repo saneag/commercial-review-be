@@ -8,6 +8,7 @@ using Intercon.Application.Exceptions;
 using Intercon.Application.ReportsManagement;
 using Intercon.Application.ReviewsManagement.DeleteReview;
 using Intercon.Application.UsersManagement.BanUser;
+using Intercon.Application.UsersManagement.TimeoutUser;
 using Intercon.Domain.Entities;
 using Intercon.Domain.Enums;
 using MediatR;
@@ -133,6 +134,37 @@ public class ReportCommandTests
             Arg.Any<CancellationToken>());
         await _reports.Received(1).CloseAsync(
             4, ReportStatus.Resolved, ReportResolution.UserBanned, 1, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Resolve_TimeoutUser_TimesOutOwnerAndClosesReports()
+    {
+        OpenReport(ReportTargetType.Comment, 8);
+        Target(ReportTargetType.Comment, 8, ownerId: 6);
+        var handler = new ResolveReportCommandHandler(_reports, _mediator);
+
+        await handler.Handle(
+            new ResolveReportCommand(4, 1, Role.Admin, ResolveReportAction.TimeoutUser, "abuse", 24), default);
+
+        await _mediator.Received(1).Send(
+            Arg.Is<TimeoutUserCommand>(c => c.UserId == 6 && c.Reason == "abuse" && c.DurationHours == 24 && c.ActorRole == Role.Admin),
+            Arg.Any<CancellationToken>());
+        await _mediator.DidNotReceive().Send(Arg.Any<BanUserCommand>(), Arg.Any<CancellationToken>());
+        await _reports.Received(1).CloseAsync(
+            4, ReportStatus.Resolved, ReportResolution.UserTimedOut, 1, Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(null, 24, false)]
+    [InlineData("abuse", 5, false)]
+    [InlineData("abuse", null, true)]
+    [InlineData("abuse", 720, true)]
+    public void ResolveValidator_TimeoutUser_RequiresReasonAndValidDuration(string? reason, int? hours, bool valid)
+    {
+        var result = new ResolveReportCommandValidator()
+            .Validate(new ResolveReportCommand(4, 1, Role.Admin, ResolveReportAction.TimeoutUser, reason, hours));
+
+        Assert.Equal(valid, result.IsValid);
     }
 
     [Fact]

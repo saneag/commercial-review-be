@@ -15,6 +15,8 @@ internal sealed class GetAdminUsersQueryHandler(IUserRepository userRepository)
     {
         var users = await userRepository.GetPagedForAdminAsync(query.Parameters, cancellationToken);
 
+        var now = DateTime.UtcNow;
+
         return new PaginatedResponse<AdminUserDto>
         {
             CurrentPage = users.CurrentPage,
@@ -31,7 +33,8 @@ internal sealed class GetAdminUsersQueryHandler(IUserRepository userRepository)
                 (int)u.Role,
                 u.IsBanned,
                 u.BanReason,
-                u.CreatedDate)).ToList()
+                u.CreatedDate,
+                UserTimeouts.ToDto(u, now))).ToList()
         };
     }
 }

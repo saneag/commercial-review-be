@@ -5,7 +5,8 @@ namespace Intercon.Application.DataTransferObjects.Report;
 public enum ResolveReportAction
 {
     DeleteContent = 0,
-    BanUser = 1
+    BanUser = 1,
+    TimeoutUser = 2
 }
 
 public record CreateReportRequest(
@@ -15,7 +16,7 @@ public record CreateReportRequest(
     string? Details,
     int? BusinessId);
 
-public record ResolveReportRequest(ResolveReportAction Action, string? BanReason);
+public record ResolveReportRequest(ResolveReportAction Action, string? BanReason, int? DurationHours = null);
 
 public record ReportReporterDto(int Id, string Name);
 

@@ -18,6 +18,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.Role).HasDefaultValue(Role.User);
         builder.Property(u => u.AvatarId).IsRequired(false);
         builder.Property(u => u.BanReason).HasMaxLength(500);
+        builder.Property(u => u.TimeoutReason).HasMaxLength(500);
 
         builder.HasMany(u => u.Reviews)
                .WithOne(r => r.Author)

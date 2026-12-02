@@ -2,6 +2,7 @@
 using Intercon.Application.DataTransferObjects;
 using Intercon.Application.UsersManagement.ForgotPassword;
 using Intercon.Application.UsersManagement.GetUser;
+using Intercon.Application.UsersManagement.GetUserTimeout;
 using Intercon.Application.UsersManagement.Logout;
 using Intercon.Application.UsersManagement.RefreshToken;
 using System.IdentityModel.Tokens.Jwt;
@@ -88,7 +89,10 @@ public class IdentityController(IMediator mediator) : BaseController
 
         return user is null
             ? Unauthorized()
-            : Ok(ToIdentity(user, (int)HttpContext.User.GetUserRole()));
+            : Ok(ToIdentity(
+                user,
+                (int)HttpContext.User.GetUserRole(),
+                await mediator.Send(new GetUserTimeoutQuery(currentUserId), cancellationToken)));
     }
 
     [HttpPost("forgot-password")]
@@ -151,9 +155,11 @@ public class IdentityController(IMediator mediator) : BaseController
 
         var user = await mediator.Send(new GetUserQuery(userId), cancellationToken);
 
-        return user is null ? null : ToIdentity(user, role);
+        return user is null
+            ? null
+            : ToIdentity(user, role, await mediator.Send(new GetUserTimeoutQuery(userId), cancellationToken));
     }
 
-    private static UserIdentityDto ToIdentity(UserDetailsDto user, int role) =>
-        new(user.Id, user.FirstName, user.LastName, user.Email, user.AvatarPath, role);
+    private static UserIdentityDto ToIdentity(UserDetailsDto user, int role, TimeoutDto? timeout) =>
+        new(user.Id, user.FirstName, user.LastName, user.Email, user.AvatarPath, role, timeout);
 }

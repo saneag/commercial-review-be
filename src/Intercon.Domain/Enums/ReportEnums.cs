@@ -28,5 +28,6 @@ public enum ReportResolution
     None = 0,
     ContentDeleted = 1,
     UserBanned = 2,
-    Dismissed = 3
+    Dismissed = 3,
+    UserTimedOut = 4
 }

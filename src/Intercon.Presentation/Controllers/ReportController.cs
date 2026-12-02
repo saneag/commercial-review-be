@@ -71,7 +71,8 @@ public class ReportController(IMediator mediator) : BaseController
                 HttpContext.User.GetUserId(),
                 HttpContext.User.GetUserRole(),
                 request.Action,
-                request.BanReason),
+                request.BanReason,
+                request.DurationHours),
             cancellationToken);
 
         return Ok();

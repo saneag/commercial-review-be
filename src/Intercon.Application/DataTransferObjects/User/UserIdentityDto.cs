@@ -6,4 +6,5 @@ public record UserIdentityDto(
     string LastName,
     string Email,
     string? AvatarPath,
-    int Role);
+    int Role,
+    TimeoutDto? Timeout = null);

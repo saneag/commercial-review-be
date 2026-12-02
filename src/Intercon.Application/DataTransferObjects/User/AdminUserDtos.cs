@@ -8,8 +8,13 @@ public record AdminUserDto(
     int Role,
     bool IsBanned,
     string? BanReason,
-    DateTime CreatedDate);
+    DateTime CreatedDate,
+    TimeoutDto? Timeout = null);
 
 public record ChangeUserRoleRequest(int Role);
 
 public record BanUserRequest(string Reason);
+
+public record TimeoutDto(DateTime? Until, string Reason);
+
+public record TimeoutUserRequest(int? DurationHours, string Reason);

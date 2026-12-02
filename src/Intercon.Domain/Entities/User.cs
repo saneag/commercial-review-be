@@ -19,6 +19,10 @@ public class User : IdentityUser<int>
     public bool IsBanned { get; set; }
     public DateTime? BannedAt { get; set; }
     public string? BanReason { get; set; }
+    public bool IsTimedOut { get; set; }
+    public DateTime? TimeoutUntil { get; set; }
+    public string? TimeoutReason { get; set; }
+    public DateTime? TimeoutAt { get; set; }
 
     public int? AvatarId { get; set; }
 

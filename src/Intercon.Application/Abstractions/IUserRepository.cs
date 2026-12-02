@@ -18,6 +18,8 @@ public interface IUserRepository
     Task<int> GetUserIdByEmailAsync(string email, CancellationToken cancellationToken);
     Task<PaginatedList<User>> GetPagedForAdminAsync(AdminUserParameters parameters, CancellationToken cancellationToken);
     Task SetBanAsync(int userId, bool isBanned, string? reason, CancellationToken cancellationToken);
+    Task SetTimeoutAsync(int userId, DateTime? until, string reason, CancellationToken cancellationToken);
+    Task ClearTimeoutAsync(int userId, CancellationToken cancellationToken);
     Task SetRoleAsync(int userId, Role role, CancellationToken cancellationToken);
     Task DeleteUserWithContentAsync(int userId, CancellationToken cancellationToken);
     Task<int?> GetAvatarIdIfExistsAsync(int userId, CancellationToken cancellationToken);

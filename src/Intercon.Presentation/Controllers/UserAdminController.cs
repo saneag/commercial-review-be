@@ -4,6 +4,8 @@ using Intercon.Application.UsersManagement.AdminDeleteUser;
 using Intercon.Application.UsersManagement.BanUser;
 using Intercon.Application.UsersManagement.ChangeUserRole;
 using Intercon.Application.UsersManagement.GetAdminUsers;
+using Intercon.Application.UsersManagement.LiftTimeout;
+using Intercon.Application.UsersManagement.TimeoutUser;
 using Intercon.Application.UsersManagement.UnbanUser;
 using Intercon.Domain.Pagination;
 using Intercon.Presentation.Extensions;
@@ -53,6 +55,31 @@ public class UserAdminController(IMediator mediator) : BaseController
     public async Task<IActionResult> Unban([FromRoute] int id, CancellationToken cancellationToken)
     {
         await mediator.Send(new UnbanUserCommand(HttpContext.User.GetUserRole(), id), cancellationToken);
+
+        return Ok();
+    }
+
+    [Authorize(Policy = AuthPolicies.AdminOrAbove)]
+    [HttpPost("{id}/timeout")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Timeout([FromRoute] int id, [FromBody] TimeoutUserRequest request, CancellationToken cancellationToken)
+    {
+        await mediator.Send(
+            new TimeoutUserCommand(
+                HttpContext.User.GetUserId(), HttpContext.User.GetUserRole(), id, request.DurationHours, request.Reason),
+            cancellationToken);
+
+        return Ok();
+    }
+
+    [Authorize(Policy = AuthPolicies.AdminOrAbove)]
+    [HttpPost("{id}/timeout/lift")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> LiftTimeout([FromRoute] int id, CancellationToken cancellationToken)
+    {
+        await mediator.Send(
+            new LiftTimeoutCommand(HttpContext.User.GetUserId(), HttpContext.User.GetUserRole(), id),
+            cancellationToken);
 
         return Ok();
     }

@@ -1,4 +1,6 @@
-﻿using Intercon.Domain.Entities;
+﻿using Intercon.Application.UsersManagement;
+using Intercon.Domain.Entities;
+using Intercon.Presentation.Filters;
 using Intercon.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -23,7 +25,7 @@ public static class DependencyInjection
     {
         services.AddAppSettingsOptions(configuration);
 
-        services.AddControllers().AddJsonOptions(opt =>
+        services.AddControllers(options => options.Filters.Add<TimeoutEnforcementFilter>()).AddJsonOptions(opt =>
         {
             // For supporting string to enum conversions
             opt.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
@@ -109,12 +111,20 @@ public static class DependencyInjection
                     var db = context.HttpContext.RequestServices.GetRequiredService<InterconDbContext>();
                     var user = await db.Users.AsNoTracking()
                         .Where(u => u.Id == id)
-                        .Select(u => new { u.IsBanned, u.Role })
+                        .Select(u => new { u.IsBanned, u.Role, u.IsTimedOut, u.TimeoutUntil, u.TimeoutReason })
                         .FirstOrDefaultAsync(context.HttpContext.RequestAborted);
 
                     if (user is null || user.IsBanned || (int)user.Role != roleValue)
                     {
                         context.Fail("Account is unavailable");
+                        return;
+                    }
+
+                    if (UserTimeouts.IsActive(user.IsTimedOut, user.TimeoutUntil, DateTime.UtcNow))
+                    {
+                        context.HttpContext.Items[TimeoutItemKeys.Until] = user.TimeoutUntil;
+                        context.HttpContext.Items[TimeoutItemKeys.Reason] = user.TimeoutReason;
+                        context.HttpContext.Items[TimeoutItemKeys.Active] = true;
                     }
                 },
                 OnMessageReceived = context =>
