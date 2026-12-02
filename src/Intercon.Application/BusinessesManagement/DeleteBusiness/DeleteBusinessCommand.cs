@@ -23,16 +23,15 @@ internal sealed class DeleteBusinessCommandHandler(
             throw new ForbiddenException("You are not the owner of this business");
         }
 
-        var paths = await businessRepository.DeleteBusinessAsync(business.Id, cancellationToken);
-        foreach (var path in paths) await blobStorage.DeleteAsync(path, cancellationToken);
-
-        await reportRepository.CloseOpenForTargetAsync(
-            ReportTargetType.Business,
+        // Comment reports can only be matched through the business while its comments still exist.
+        await reportRepository.CloseOpenForBusinessAsync(
             business.Id,
-            null,
             ReportResolution.ContentDeleted,
             business.OwnerId == command.ActorId ? null : command.ActorId,
             cancellationToken);
+
+        var paths = await businessRepository.DeleteBusinessAsync(business.Id, cancellationToken);
+        foreach (var path in paths) await blobStorage.DeleteAsync(path, cancellationToken);
 
         await notifier.NotifyAsync(
             business.OwnerId,

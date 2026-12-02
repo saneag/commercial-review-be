@@ -161,4 +161,24 @@ public class ReportRepository(InterconDbContext context) : IReportRepository
                       .SetProperty(r => r.UpdatedDate, now),
                 cancellationToken);
     }
+
+    public async Task CloseOpenForBusinessAsync(
+        int businessId, ReportResolution resolution, int? resolvedById, CancellationToken cancellationToken)
+    {
+        var now = DateTime.UtcNow;
+        var commentIds = context.Comments.Where(c => c.BusinessId == businessId).Select(c => c.Id);
+
+        await context.Reports
+            .Where(x => x.Status == ReportStatus.Open
+                        && ((x.TargetType == ReportTargetType.Business && x.TargetId == businessId)
+                            || (x.TargetType == ReportTargetType.Review && x.BusinessId == businessId)
+                            || (x.TargetType == ReportTargetType.Comment && commentIds.Contains(x.TargetId))))
+            .ExecuteUpdateAsync(
+                x => x.SetProperty(r => r.Status, ReportStatus.Resolved)
+                      .SetProperty(r => r.Resolution, resolution)
+                      .SetProperty(r => r.ResolvedById, resolvedById)
+                      .SetProperty(r => r.ResolvedAt, (DateTime?)now)
+                      .SetProperty(r => r.UpdatedDate, now),
+                cancellationToken);
+    }
 }
