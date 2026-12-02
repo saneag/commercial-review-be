@@ -16,6 +16,7 @@ public class InterconDbContext : IdentityDbContext<User, IdentityRole<int>, int>
     public DbSet<Comment> Comments { get; set; }
     public DbSet<FileData> DataFiles { get; set; }
     public DbSet<Notification> Notifications { get; set; }
+    public DbSet<Report> Reports { get; set; }
 
     public DbSet<ReviewLike> ReviewLikes { get; set; }
     public DbSet<CommentLike> CommentLikes { get; set; }

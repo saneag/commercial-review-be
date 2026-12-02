@@ -13,7 +13,7 @@ namespace Intercon.Presentation.Controllers;
 [ApiController]
 public class BusinessRequestController(IMediator mediator) : BaseController
 {
-    [Authorize(Roles = "1,2")]
+    [Authorize(Policy = AuthPolicies.AdminOrAbove)]
     [HttpGet]
     [ProducesResponseType(typeof(PaginatedResponse<BusinessRequestDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetPending([FromQuery] PendingBusinessParameters parameters, CancellationToken cancellationToken)
@@ -21,7 +21,7 @@ public class BusinessRequestController(IMediator mediator) : BaseController
         return Ok(await mediator.Send(new GetPendingBusinessesQuery(parameters), cancellationToken));
     }
 
-    [Authorize(Roles = "1,2")]
+    [Authorize(Policy = AuthPolicies.AdminOrAbove)]
     [HttpPost("{businessId}/approve")]
     public async Task<IActionResult> Approve([FromRoute] int businessId, CancellationToken cancellationToken)
     {
@@ -30,7 +30,7 @@ public class BusinessRequestController(IMediator mediator) : BaseController
         return Ok();
     }
 
-    [Authorize(Roles = "1,2")]
+    [Authorize(Policy = AuthPolicies.AdminOrAbove)]
     [HttpPost("{businessId}/reject")]
     public async Task<IActionResult> Reject([FromRoute] int businessId, [FromBody] RejectBusinessRequest request, CancellationToken cancellationToken)
     {

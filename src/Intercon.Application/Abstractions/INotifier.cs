@@ -20,7 +20,8 @@ public interface INotifier
     Task NotifyAdminsAsync(
         NotificationType type,
         int actorId,
-        int businessId,
-        string businessTitle,
-        CancellationToken cancellationToken = default);
+        int? businessId,
+        string? businessTitle,
+        CancellationToken cancellationToken = default,
+        string? message = null);
 }

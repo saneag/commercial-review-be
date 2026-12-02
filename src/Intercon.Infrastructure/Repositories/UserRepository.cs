@@ -1,6 +1,8 @@
 using Intercon.Application.Abstractions;
 using Intercon.Application.UsersManagement.EditUser;
 using Intercon.Domain.Entities;
+using Intercon.Domain.Enums;
+using Intercon.Domain.Pagination;
 using Intercon.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -104,6 +106,117 @@ public class UserRepository(
             .ExecuteDeleteAsync(cancellationToken);
 
         return rows != 0;
+    }
+
+    public async Task<PaginatedList<User>> GetPagedForAdminAsync(AdminUserParameters parameters, CancellationToken cancellationToken)
+    {
+        var users = context.Users.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(parameters.Search))
+        {
+            var search = parameters.Search.Trim().ToLower();
+            users = users.Where(x =>
+                x.FirstName.ToLower().Contains(search)
+                || x.LastName.ToLower().Contains(search)
+                || x.Email.ToLower().Contains(search)
+                || (x.FirstName + " " + x.LastName).ToLower().Contains(search));
+        }
+
+        if (parameters.Role.HasValue)
+        {
+            users = users.Where(x => x.Role == parameters.Role.Value);
+        }
+
+        if (parameters.IsBanned.HasValue)
+        {
+            users = users.Where(x => x.IsBanned == parameters.IsBanned.Value);
+        }
+
+        return await PaginatedList<User>.ToPagedList(
+            users.OrderByDescending(x => x.CreatedDate).ThenByDescending(x => x.Id),
+            parameters.PageNumber,
+            parameters.PageSize);
+    }
+
+    public async Task SetBanAsync(int userId, bool isBanned, string? reason, CancellationToken cancellationToken)
+    {
+        var now = DateTime.UtcNow;
+
+        await context.Users
+            .Where(x => x.Id == userId)
+            .ExecuteUpdateAsync(
+                x => x.SetProperty(u => u.IsBanned, isBanned)
+                      .SetProperty(u => u.BannedAt, isBanned ? now : (DateTime?)null)
+                      .SetProperty(u => u.BanReason, isBanned ? reason : null),
+                cancellationToken);
+    }
+
+    public async Task SetRoleAsync(int userId, Role role, CancellationToken cancellationToken)
+    {
+        await context.Users
+            .Where(x => x.Id == userId)
+            .ExecuteUpdateAsync(x => x.SetProperty(u => u.Role, role), cancellationToken);
+    }
+
+    public async Task DeleteUserWithContentAsync(int userId, CancellationToken cancellationToken)
+    {
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+
+        var reviewedBusinessIds = await context.Reviews
+            .Where(x => x.AuthorId == userId)
+            .Select(x => x.BusinessId)
+            .ToListAsync(cancellationToken);
+
+        var commentedReviews = await context.Comments
+            .Where(x => x.AuthorId == userId)
+            .Select(x => new { x.BusinessId, x.ReviewAuthorId })
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        await context.Comments.Where(x => x.AuthorId == userId).ExecuteDeleteAsync(cancellationToken);
+        await context.Reviews.Where(x => x.AuthorId == userId).ExecuteDeleteAsync(cancellationToken);
+        await context.Reports
+            .Where(x => (x.TargetType == ReportTargetType.User && x.TargetId == userId)
+                        || (x.TargetType == ReportTargetType.Review && x.TargetId == userId))
+            .ExecuteDeleteAsync(cancellationToken);
+
+        var avatarId = await context.Users
+            .Where(x => x.Id == userId)
+            .Select(x => x.AvatarId)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        await context.Users.Where(x => x.Id == userId).ExecuteDeleteAsync(cancellationToken);
+
+        if (avatarId is not null)
+        {
+            await context.DataFiles.Where(x => x.Id == avatarId).ExecuteDeleteAsync(cancellationToken);
+        }
+
+        foreach (var businessId in reviewedBusinessIds.Distinct())
+        {
+            var reviews = context.Reviews.Where(x => x.BusinessId == businessId);
+            var count = await reviews.CountAsync(cancellationToken);
+            var average = count == 0 ? 0f : (float)await reviews.AverageAsync(x => (double)x.Grade, cancellationToken);
+
+            await context.Businesses
+                .Where(x => x.Id == businessId)
+                .ExecuteUpdateAsync(
+                    x => x.SetProperty(b => b.ReviewsCount, (uint)count).SetProperty(b => b.Rating, average),
+                    cancellationToken);
+        }
+
+        foreach (var review in commentedReviews)
+        {
+            var count = await context.Comments.CountAsync(
+                x => x.BusinessId == review.BusinessId && x.ReviewAuthorId == review.ReviewAuthorId,
+                cancellationToken);
+
+            await context.Reviews
+                .Where(x => x.BusinessId == review.BusinessId && x.AuthorId == review.ReviewAuthorId)
+                .ExecuteUpdateAsync(x => x.SetProperty(r => r.CommentsCount, (uint)count), cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task<bool> UserExistsAsync(int id, CancellationToken cancellationToken)

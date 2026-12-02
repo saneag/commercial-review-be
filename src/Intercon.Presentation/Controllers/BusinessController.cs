@@ -1,4 +1,5 @@
 using Intercon.Application.BusinessesManagement.CreateBusiness;
+using Intercon.Application.BusinessesManagement.DeleteBusiness;
 using Intercon.Application.BusinessesManagement.DeleteBusinessGalleryPhoto;
 using Intercon.Application.BusinessesManagement.EditBusiness;
 using Intercon.Application.BusinessesManagement.GetBusiness;
@@ -49,15 +50,15 @@ public class BusinessController(IMediator mediator) : BaseController
 
     [Authorize]
     [HttpGet("my")]
-    [ProducesResponseType(typeof(IReadOnlyList<BusinessDetailsDto>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetMyBusinesses(CancellationToken cancellationToken)
+    [ProducesResponseType(typeof(PaginatedResponse<BusinessDetailsDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetMyBusinesses([FromQuery] UserBusinessParameters parameters, CancellationToken cancellationToken)
     {
         var currentUserId = HttpContext.User.GetUserId();
 
-        return Ok(await mediator.Send(new GetCurrentUserBusinessQuery(currentUserId), cancellationToken));
+        return Ok(await mediator.Send(new GetCurrentUserBusinessQuery(currentUserId, parameters), cancellationToken));
     }
 
-    [Authorize]
+    [Authorize(Policy = AuthPolicies.CanCreateBusiness)]
     [HttpPost]
     [ProducesResponseType(typeof(BusinessDetailsDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ExceptionDetails), StatusCodes.Status400BadRequest)]
@@ -92,9 +93,23 @@ public class BusinessController(IMediator mediator) : BaseController
             newLogoId = logoFileData.Id;
         }
         
-        var updatedBusiness = await mediator.Send(new EditBusinessCommand(currentUserId, businessId, businessToEdit, newLogoId), cancellationToken);
+        var updatedBusiness = await mediator.Send(new EditBusinessCommand(currentUserId, businessId, businessToEdit, newLogoId, HttpContext.User.IsAdminOrSuperAdmin()), cancellationToken);
 
         return Ok(updatedBusiness);
+    }
+
+    [Authorize]
+    [HttpDelete("{businessId}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteBusiness([FromRoute] int businessId, CancellationToken cancellationToken)
+    {
+        await mediator.Send(
+            new DeleteBusinessCommand(businessId, HttpContext.User.GetUserId(), HttpContext.User.IsAdminOrSuperAdmin()),
+            cancellationToken);
+
+        return NoContent();
     }
 
     [Authorize]
@@ -106,7 +121,7 @@ public class BusinessController(IMediator mediator) : BaseController
     {
         var currentUserId = HttpContext.User.GetUserId();
 
-        await mediator.Send(new DeleteBusinessGalleryPhotoCommand(businessId, currentUserId, imageId), cancellationToken);
+        await mediator.Send(new DeleteBusinessGalleryPhotoCommand(businessId, currentUserId, imageId, HttpContext.User.IsAdminOrSuperAdmin()), cancellationToken);
 
         return NoContent();
     }

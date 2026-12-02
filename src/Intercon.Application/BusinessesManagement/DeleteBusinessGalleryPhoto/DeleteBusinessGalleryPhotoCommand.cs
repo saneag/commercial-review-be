@@ -4,7 +4,7 @@ using Intercon.Application.Exceptions;
 
 namespace Intercon.Application.BusinessesManagement.DeleteBusinessGalleryPhoto;
 
-public sealed record DeleteBusinessGalleryPhotoCommand(int BusinessId, int CurrentUserId, int PhotoId) : ICommand;
+public sealed record DeleteBusinessGalleryPhotoCommand(int BusinessId, int CurrentUserId, int PhotoId, bool IsAdmin = false) : ICommand;
 
 internal sealed class DeleteBusinessGalleryPhotoCommandHandler(
     IBusinessRepository businessRepository,
@@ -20,9 +20,9 @@ internal sealed class DeleteBusinessGalleryPhotoCommandHandler(
             throw new NotFoundException("Business");
         }
 
-        if (business.OwnerId != request.CurrentUserId)
+        if (!request.IsAdmin && business.OwnerId != request.CurrentUserId)
         {
-            throw new ArgumentException("You are not the owner of this business");
+            throw new ForbiddenException("You are not the owner of this business");
         }
 
         var photo = business.GalleryPhotos.FirstOrDefault(x => x.Id == request.PhotoId);

@@ -23,6 +23,10 @@ public sealed class RegisterUserCommandValidator : AbstractValidator<RegisterUse
             .Length(8, 50)
             .WithName(x => nameof(x.Data.Password));
 
+        RuleFor(x => x.Data.AccountType)
+            .IsInEnum()
+            .WithName(x => nameof(x.Data.AccountType));
+
         RuleFor(x => x.Data.Email)
             .MustAsync(async (s, token) => !await userRepository.UserEmailExistsAsync(s, token))
             .WithMessage("The email must be unique");

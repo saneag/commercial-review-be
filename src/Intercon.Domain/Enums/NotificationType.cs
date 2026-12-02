@@ -8,5 +8,7 @@ public enum NotificationType
     BusinessCancelled = 3,
     ReviewCommented = 4,
     ReviewLiked = 5,
-    CommentLiked = 6
+    CommentLiked = 6,
+    ReportReceived = 7,
+    ContentRemoved = 8
 }

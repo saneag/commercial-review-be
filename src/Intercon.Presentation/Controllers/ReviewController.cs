@@ -85,12 +85,12 @@ public class ReviewController(IMediator mediator) : BaseController
         return Ok(updatedReview);
     }
 
-    [Authorize(Roles = "2")]
+    [Authorize(Policy = AuthPolicies.AdminOrAbove)]
     [HttpDelete("api/businesses/{businessId}/reviews/{userId}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<IActionResult> DeleteUserReview([FromRoute] int businessId, [FromRoute] int userId, CancellationToken cancellationToken)
     {
-        await mediator.Send(new DeleteReviewCommand(businessId, userId), cancellationToken);
+        await mediator.Send(new DeleteReviewCommand(businessId, userId, HttpContext.User.GetUserId()), cancellationToken);
 
         return Ok();
     }

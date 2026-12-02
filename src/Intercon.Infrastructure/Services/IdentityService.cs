@@ -1,4 +1,5 @@
 ﻿using Intercon.Application.Abstractions;
+using Intercon.Application.Exceptions;
 using Intercon.Domain.Entities;
 using Intercon.Domain.Enums;
 using Intercon.Domain.Identity;
@@ -28,6 +29,11 @@ public class IdentityService(
         if (!isPasswordValid)
         {
             throw new InvalidOperationException("Bad credentials");
+        }
+
+        if (userDb.IsBanned)
+        {
+            throw new AccountSuspendedException();
         }
 
         var tokens = tokenService.CreateTokens(userDb.Id, (int)userDb.Role);
@@ -64,12 +70,17 @@ public class IdentityService(
             x => x.Token == refreshToken && x.IsActive,
             cancellationToken) ?? throw new InvalidOperationException("Invalid refresh token");
 
-        var userRole = await context.Users
-                           .Where(x => x.Id == refreshTokenFromDb.UserId)
-                           .Select(x => x.Role)
-                           .FirstOrDefaultAsync(cancellationToken);
+        var user = await context.Users
+                       .Where(x => x.Id == refreshTokenFromDb.UserId)
+                       .Select(x => new { x.Role, x.IsBanned })
+                       .FirstOrDefaultAsync(cancellationToken);
 
-        var newJwtToken = tokenService.CreateTokens(refreshTokenFromDb.UserId, (int)userRole)
+        if (user is null || user.IsBanned)
+        {
+            throw new InvalidOperationException("Invalid refresh token");
+        }
+
+        var newJwtToken = tokenService.CreateTokens(refreshTokenFromDb.UserId, (int)user.Role)
             ?? throw new InvalidOperationException("Invalid attempt to create token");
 
         // Refresh tokens are single-use: only the request that still holds the current one may rotate it.

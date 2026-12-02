@@ -7,30 +7,45 @@ namespace Intercon.Application.CommentsManagement.DeleteComment;
 
 public sealed record DeleteCommentCommand(DeleteCommentRequest DeleteCommentRequest) : ICommand;
 
-internal sealed class DeleteCommentCommandHandler : ICommandHandler<DeleteCommentCommand>
+internal sealed class DeleteCommentCommandHandler(
+    ICommentRepository commentRepository,
+    IBusinessRepository businessRepository,
+    IReportRepository reportRepository,
+    INotifier notifier) : ICommandHandler<DeleteCommentCommand>
 {
-    public DeleteCommentCommandHandler(ICommentRepository commentRepository)
-    {
-        _commentRepository = commentRepository;
-    }
-
-    private readonly ICommentRepository _commentRepository;
-
     public async Task Handle(DeleteCommentCommand command, CancellationToken cancellationToken)
     {
-        var comment = await _commentRepository.GetByIdAsync(command.DeleteCommentRequest.Id, cancellationToken);
+        var comment = await commentRepository.GetByIdAsync(command.DeleteCommentRequest.Id, cancellationToken);
 
         if (comment == null) return;
 
         var userId = command.DeleteCommentRequest.CurrentUserId;
-        var userRole =   command.DeleteCommentRequest.CurrentUserRole;
+        var userRole = command.DeleteCommentRequest.CurrentUserRole;
 
-        if (   comment.AuthorId != userId
-            && userRole != Role.SuperAdmin)
+        if (comment.AuthorId != userId
+            && userRole is not (Role.Admin or Role.SuperAdmin))
         {
             throw new InvalidOperationException("You are not the author of this comment");
         }
 
-        await _commentRepository.DeleteAsync(comment.Id, cancellationToken);
+        await commentRepository.DeleteAsync(comment.Id, cancellationToken);
+
+        var moderator = comment.AuthorId != userId ? userId : (int?)null;
+
+        await reportRepository.CloseOpenForTargetAsync(
+            ReportTargetType.Comment, comment.Id, null, ReportResolution.ContentDeleted, moderator, cancellationToken);
+
+        if (moderator is null) return;
+
+        var business = await businessRepository.GetBusinessByIdAsync(comment.BusinessId, cancellationToken);
+
+        await notifier.NotifyAsync(
+            comment.AuthorId,
+            NotificationType.ContentRemoved,
+            moderator,
+            businessId: comment.BusinessId,
+            businessTitle: business?.Title,
+            message: "comment",
+            cancellationToken: cancellationToken);
     }
 }

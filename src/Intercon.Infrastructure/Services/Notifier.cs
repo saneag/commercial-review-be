@@ -52,9 +52,10 @@ public class Notifier(InterconDbContext context) : INotifier
     public async Task NotifyAdminsAsync(
         NotificationType type,
         int actorId,
-        int businessId,
-        string businessTitle,
-        CancellationToken cancellationToken = default)
+        int? businessId,
+        string? businessTitle,
+        CancellationToken cancellationToken = default,
+        string? message = null)
     {
         var adminIds = await context.Users
             .Where(u => u.Role == Role.Admin || u.Role == Role.SuperAdmin)
@@ -72,6 +73,7 @@ public class Notifier(InterconDbContext context) : INotifier
                 ActorId = actorId,
                 BusinessId = businessId,
                 BusinessTitle = businessTitle,
+                Message = message,
             });
         }
 

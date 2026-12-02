@@ -22,7 +22,7 @@ public sealed class RegisterUserCommandHandler(
             FirstName = command.Data.FirstName,
             LastName = command.Data.LastName,
             Email = command.Data.Email,
-            Role = (Role)command.Data.Role,
+            Role = command.Data.AccountType == AccountType.Businessman ? Role.Businessman : Role.User,
         };
 
         var isSuccess =
