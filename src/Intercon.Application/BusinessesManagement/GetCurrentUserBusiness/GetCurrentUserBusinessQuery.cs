@@ -6,22 +6,17 @@ using Intercon.Application.Extensions.Mappers;
 
 namespace Intercon.Application.BusinessesManagement.GetCurrentUserBusiness;
 
-public sealed record GetCurrentUserBusinessQuery(int UserId) : IQuery<BusinessDetailsDto?>;
+public sealed record GetCurrentUserBusinessQuery(int UserId) : IQuery<IReadOnlyList<BusinessDetailsDto>>;
 
 public sealed class GetCurrentUserBusinessQueryHandler
-    (IBusinessRepository businessRepository) : IQueryHandler<GetCurrentUserBusinessQuery, BusinessDetailsDto?>
+    (IBusinessRepository businessRepository) : IQueryHandler<GetCurrentUserBusinessQuery, IReadOnlyList<BusinessDetailsDto>>
 {
-    public async Task<BusinessDetailsDto?> Handle(GetCurrentUserBusinessQuery request,
+    public async Task<IReadOnlyList<BusinessDetailsDto>> Handle(GetCurrentUserBusinessQuery request,
         CancellationToken cancellationToken)
     {
-        var business = await businessRepository.GetBusinessByUserIdAsync(request.UserId, cancellationToken);
+        var businesses = await businessRepository.GetBusinessesByUserIdAsync(request.UserId, cancellationToken);
 
-        if (business is null)
-        {
-            return null;
-        }
-
-        return new BusinessDetailsDto(
+        return businesses.Select(business => new BusinessDetailsDto(
             business.Id,
             business.OwnerId,
             business.Title,
@@ -36,6 +31,7 @@ public sealed class GetCurrentUserBusinessQueryHandler
             }),
             business.Address,
             business.ReviewsCount,
-            (int)business.Category);
+            (int)business.Category,
+            (int)business.Status)).ToList();
     }
 }

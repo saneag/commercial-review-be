@@ -12,7 +12,6 @@ public sealed class RegisterUserCommandValidator : AbstractValidator<RegisterUse
             .MaximumLength(50)
             .WithName(x => nameof(x.Data.FirstName));
         RuleFor(x => x.Data.LastName)
-            .NotEmpty()
             .MaximumLength(50)
             .WithName(x => nameof(x.Data.LastName));
         RuleFor(x => x.Data.Email)
@@ -23,17 +22,6 @@ public sealed class RegisterUserCommandValidator : AbstractValidator<RegisterUse
             .NotEmpty()
             .Length(8, 50)
             .WithName(x => nameof(x.Data.Password));
-
-        When(x => !string.IsNullOrEmpty(x.Data.UserName), () =>
-        {
-            RuleFor(x => x.Data.UserName)
-                .Length(2, 50)
-                .WithName(x => nameof(x.Data.UserName));
-
-            RuleFor(x => x.Data.UserName)
-                .MustAsync(userRepository.UserNameIsUniqueAsync!)
-                .WithMessage("The username must be unique");
-        });
 
         RuleFor(x => x.Data.Email)
             .MustAsync(async (s, token) => !await userRepository.UserEmailExistsAsync(s, token))

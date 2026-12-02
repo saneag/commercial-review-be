@@ -20,7 +20,7 @@ public class User : IdentityUser<int>
     public int? AvatarId { get; set; }
 
     public FileData? Avatar { get; set; } = null;
-    public virtual Business Business { get; set; } = null!;
+    public virtual ICollection<Business> Businesses { get; set; } = new List<Business>();
     public virtual ICollection<Review> Reviews { get; set; } = new List<Review>();
     public virtual ICollection<Comment> Comments { get; set; } = new List<Comment>();
     public virtual ICollection<ReviewLike> ReviewLikes { get; set; } = new List<ReviewLike>();

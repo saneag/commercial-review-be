@@ -3,10 +3,11 @@ using Intercon.Application.Abstractions.Messaging;
 using Intercon.Application.DataTransferObjects.Business;
 using Intercon.Application.DataTransferObjects.Files;
 using Intercon.Application.Extensions.Mappers;
+using Intercon.Domain.Enums;
 
 namespace Intercon.Application.BusinessesManagement.GetBusiness;
 
-public sealed record GetBusinessQuery(int Id) : IQuery<BusinessDetailsDto?>;
+public sealed record GetBusinessQuery(int Id, int? CurrentUserId = null, bool IsAdmin = false) : IQuery<BusinessDetailsDto?>;
 
 public sealed class GetBusinessQueryHandler
     (IBusinessRepository businessRepository) : IQueryHandler<GetBusinessQuery, BusinessDetailsDto?>
@@ -16,6 +17,12 @@ public sealed class GetBusinessQueryHandler
         var business = await businessRepository.GetBusinessByIdAsync(query.Id, cancellationToken);
 
         if (business is null)
+        {
+            return null;
+        }
+
+        var canSeePending = query.IsAdmin || query.CurrentUserId == business.OwnerId;
+        if (business.Status == BusinessStatus.Pending && !canSeePending)
         {
             return null;
         }
@@ -35,6 +42,7 @@ public sealed class GetBusinessQueryHandler
             }),
             business.Address,
             business.ReviewsCount,
-            (int)business.Category);
+            (int)business.Category,
+            (int)business.Status);
     }
 }

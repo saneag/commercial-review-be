@@ -16,8 +16,8 @@ public class BusinessConfiguration : IEntityTypeConfiguration<Business>
         builder.ComplexProperty(b => b.Address).IsRequired();
 
         builder.HasOne(b => b.Owner)
-            .WithOne(u => u.Business)
-            .HasForeignKey<Business>(b => b.OwnerId)
+            .WithMany(u => u.Businesses)
+            .HasForeignKey(b => b.OwnerId)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasMany(b => b.Reviews)

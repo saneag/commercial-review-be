@@ -14,4 +14,5 @@ public record BusinessDetailsDto(
     IEnumerable<BusinessGalleryPhotoDto> GalleryPhotos,
     Address Address,
     uint ReviewsCount,
-    int Category);
+    int Category,
+    int Status = 0);

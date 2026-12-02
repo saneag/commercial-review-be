@@ -68,6 +68,25 @@ public class CommentRepository(InterconDbContext context) : ICommentRepository
         };
     }
 
+    public async Task<PaginatedList<Comment>> GetPaginatedByUserAsync(
+        int userId,
+        UserCommentParameters parameters,
+        CancellationToken cancellationToken)
+    {
+        var commentsDb = _context.Comments
+            .AsNoTracking()
+            .Include(x => x.Business)
+            .ThenInclude(x => x.Logo)
+            .Include(x => x.Likes)
+            .Where(x => x.AuthorId == userId)
+            .OrderByDescending(x => x.CreatedDate);
+
+        return await PaginatedList<Comment>.ToPagedList(
+            commentsDb,
+            parameters.PageNumber,
+            parameters.PageSize);
+    }
+
     public async Task<IEnumerable<Comment>> GetByUserIdAsync(int userId, CancellationToken cancellationToken)
     {
         throw new NotImplementedException();

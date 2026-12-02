@@ -69,6 +69,7 @@ public sealed class EditBusinessCommandHandler(
             business.GalleryPhotos.Select(photo => new BusinessGalleryPhotoDto { Id = photo.Id, Path = photo.Path }),
             business.Address,
             business.ReviewsCount,
-            (int)business.Category);
+            (int)business.Category,
+            (int)business.Status);
     }
 }

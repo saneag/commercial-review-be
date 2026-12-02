@@ -13,7 +13,6 @@ public static class UserMapper
             LastName = user.LastName,
             Email = user.Email,
             //Password = user.Password,
-            UserName = user.UserName
         };
     }
 
@@ -26,7 +25,6 @@ public static class UserMapper
             LastName = user.LastName,
             Email = user.Email!,
             //Password = user.Password,
-            UserName = user.UserName
         };
     }
 
@@ -37,8 +35,7 @@ public static class UserMapper
             FirstName = user.FirstName,
             LastName = user.LastName,
             Email = user.Email,
-            //Password = user.Password,
-            UserName = user.UserName
+            UserName = user.Email
         };
     }
 
@@ -49,7 +46,6 @@ public static class UserMapper
             user.FirstName,
             user.LastName,
             user.Email!,
-            user.UserName,
             user.Avatar?.Path
         );
     }

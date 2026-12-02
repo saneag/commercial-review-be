@@ -78,31 +78,6 @@ public class CreateBusinessCommandValidatorTests
     }
 
     [Fact]
-    public async Task Validator_Should_HaveError_WhenUserHasExistingBusiness()
-    {
-        // Arrange
-        _businessRepositoryMock.UserHasBusinessAsync(Arg.Any<int>(), _ctx).Returns(true);
-        var command = new CreateBusinessCommand(
-            UserId: 1,
-            Data: new CreateBusinessDto(
-                "Title",
-                "ShortDescription",
-                null,
-                null,
-                null,
-                new Address(),
-                BusinessCategory.Bakery
-            )
-        );
-
-        // Act
-        var result = await _validator.TestValidateAsync(command, null, _ctx);
-
-        // Assert
-        result.ShouldHaveValidationErrorFor(x => x.UserId);
-    }
-
-    [Fact]
     public async Task Validator_Should_HaveError_WhenTitleIsEmpty()
     {
         // Arrange
@@ -154,7 +129,6 @@ public class CreateBusinessCommandValidatorTests
     public async Task Validator_Should_NotHaveErrors()
     {
         // Arrange
-        _businessRepositoryMock.UserHasBusinessAsync(Arg.Any<int>(), _ctx).Returns(false);
         _userRepositoryMock.UserExistsAsync(Arg.Any<int>(), _ctx).Returns(true);
         var command = new CreateBusinessCommand(
             UserId: 1,
