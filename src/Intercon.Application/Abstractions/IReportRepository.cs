@@ -23,4 +23,6 @@ public interface IReportRepository
     Task<int> CountOpenAsync(CancellationToken cancellationToken);
     Task CloseAsync(int id, ReportStatus status, ReportResolution resolution, int resolvedById, CancellationToken cancellationToken);
     Task CloseOpenForTargetAsync(ReportTargetType type, int targetId, int? businessId, ReportResolution resolution, int? resolvedById, CancellationToken cancellationToken);
+    // Closes open reports on a business, its reviews and the comments under them. Call before deleting the business.
+    Task CloseOpenForBusinessAsync(int businessId, ReportResolution resolution, int? resolvedById, CancellationToken cancellationToken);
 }
