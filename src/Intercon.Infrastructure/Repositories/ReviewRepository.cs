@@ -208,7 +208,7 @@ public class ReviewRepository(InterconDbContext context)
         float reviewsSum = reviews.Select(x => x.Grade).Sum();
 
         business!.ReviewsCount = reviewsCount;
-        business.Rating = reviewsSum / reviewsCount;
+        business.Rating = reviewsCount == 0 ? 0f : reviewsSum / reviewsCount;
 
         await context.SaveChangesAsync(cancellationToken);
     }
