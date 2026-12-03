@@ -43,7 +43,7 @@ public class EmailService(
 
         var emailMessage = CreateEmailMessage(_emailSettings.Sender, recipientEmail, recipientName,  subject, message);
 
-        _logger.LogInformation($"Sending email to {recipientEmail} with subject {subject}");
+        _logger.LogInformation("Sending email with subject {Subject}", subject);
 
         var response = await client.SendAsync(new SendRequest(emailMessage));
 
