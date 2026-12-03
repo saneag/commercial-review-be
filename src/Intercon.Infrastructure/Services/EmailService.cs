@@ -26,18 +26,18 @@ public class EmailService(
             await client.ConnectAsync(
                 _emailSettings.MailServer, _emailSettings.MailPort, GetSecureSocketOptions(_emailSettings.MailPort));
         }
-        catch (Exception)
+        catch (Exception exception)
         {
-            _logger.LogError($"Can not connect to {_emailSettings.MailServer}:{_emailSettings.MailPort}");
+            _logger.LogError(exception, "Can not connect to {Server}:{Port}", _emailSettings.MailServer, _emailSettings.MailPort);
             return;
         }
         try
         {
             await client.AuthenticateAsync(_emailSettings.Sender, _emailSettings.Password);
         }
-        catch (Exception)
+        catch (Exception exception)
         {
-            _logger.LogError("Can not authenticate with given credentials");
+            _logger.LogError(exception, "Can not authenticate with given credentials");
             return;
         }
 

@@ -53,24 +53,11 @@ public class JwtTokenService(IOptions<JwtTokenSettings> jwtTokenSettings, ILogge
         );
     }
 
-    private IEnumerable<Claim> CreateClaims(int userId, int userRole)
-    {
-        try
-        {
-            var claims = new List<Claim>
-            {
-                new(JwtClaimType.UserId, userId.ToString()),
-                new(JwtClaimType.Role, userRole.ToString())
-            };
-
-            return claims;
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine(e);
-            throw;
-        }
-    }
+    private IEnumerable<Claim> CreateClaims(int userId, int userRole) =>
+    [
+        new(JwtClaimType.UserId, userId.ToString()),
+        new(JwtClaimType.Role, userRole.ToString())
+    ];
 
     private SigningCredentials CreateSigningCredentials()
     {

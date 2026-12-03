@@ -27,7 +27,7 @@ public class PerformancePipelineBehavior<TRequest, TResponse>
             if (request is not GetPerformanceLogsQuery)
                 await LogAsync(typeof(TRequest).Name, true, startTime, endTime);
         }
-        catch (Exception e)
+        catch (Exception)
         {
             if (request is not GetPerformanceLogsQuery)
                 await LogAsync(typeof(TRequest).Name, false, startTime, DateTime.UtcNow);
