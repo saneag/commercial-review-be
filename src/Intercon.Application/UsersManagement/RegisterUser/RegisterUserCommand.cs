@@ -11,7 +11,6 @@ namespace Intercon.Application.UsersManagement.RegisterUser;
 public sealed record RegisterUserCommand(RegisterUserDto Data) : ICommand;
 
 public sealed class RegisterUserCommandHandler(
-        IMediator mediator,
         IUserRepository userRepository)
     : ICommandHandler<RegisterUserCommand>
 {

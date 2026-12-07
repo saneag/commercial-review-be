@@ -56,7 +56,6 @@ public static class DependencyInjection
         }
 
         services.AddProblemDetails();
-        services.AddApiVersioning();
         services.AddRouting(options => options.LowercaseUrls = true);
 
         // Specify identity requirements

@@ -75,7 +75,7 @@ namespace Intercon.Presentation.UnitTests
         {
             var identity = new GenericIdentity("testUser");
             var principal = new ClaimsPrincipal(identity);
-            var claimsIdentity = principal.Identity as ClaimsIdentity;
+            var claimsIdentity = (ClaimsIdentity)principal.Identity!;
             claimsIdentity.AddClaim(new Claim(JwtClaimType.UserId, "1"));
             claimsIdentity.AddClaim(new Claim(JwtClaimType.Role, role));
             return principal;

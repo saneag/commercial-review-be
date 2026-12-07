@@ -45,7 +45,7 @@ public sealed class EditReviewCommandValidator : AbstractValidator<EditReviewCom
         When(x => x.Data.RecommendationType is not null, () =>
         {
             RuleFor(x => x.Data.RecommendationType)
-                .Must(x => Enum.IsDefined(typeof(RecommendationType), x))
+                .Must(x => x.HasValue && Enum.IsDefined(typeof(RecommendationType), x.Value))
                 .WithName(x => nameof(x.Data.RecommendationType))
                 .WithMessage("The recommendation type is invalid");
         });

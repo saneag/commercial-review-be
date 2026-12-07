@@ -53,7 +53,7 @@ public class RegisterUserTests
     public async Task Handler_MapsAccountTypeToRole(AccountType accountType, Role expected)
     {
         _userRepository.CreateUserAsync(Arg.Any<User>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(true);
-        var handler = new RegisterUserCommandHandler(Substitute.For<IMediator>(), _userRepository);
+        var handler = new RegisterUserCommandHandler(_userRepository);
 
         await handler.Handle(CommandWith(accountType), CancellationToken.None);
 

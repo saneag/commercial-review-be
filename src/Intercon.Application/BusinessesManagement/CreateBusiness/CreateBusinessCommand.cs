@@ -9,7 +9,6 @@ using Intercon.Application.FilesManagement.UploadFile;
 using Intercon.Domain.Entities;
 using Intercon.Domain.Enums;
 using MediatR;
-using Microsoft.Extensions.Logging;
 
 namespace Intercon.Application.BusinessesManagement.CreateBusiness;
 
@@ -18,8 +17,7 @@ public sealed record CreateBusinessCommand(int UserId, CreateBusinessDto Data, b
 public sealed class CreateBusinessCommandHandler(
         IMediator mediator,
         IBusinessRepository businessRepository,
-        INotifier notifier,
-        ILogger<CreateBusinessCommandHandler> logger)
+        INotifier notifier)
     : ICommandHandler<CreateBusinessCommand, BusinessDetailsDto>
 {
     public async Task<BusinessDetailsDto> Handle(CreateBusinessCommand command, CancellationToken cancellationToken)
