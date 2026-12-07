@@ -28,9 +28,13 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
-    ports: ["127.0.0.1:${BACKEND_PORT:-5007}:8080"]
     extra_hosts: ["host.docker.internal:host-gateway"]
     volumes: ["uploads_data:/app/uploads", "data_protection:/app/data-protection-keys"]
+    healthcheck:
+      test: [CMD, bash, -c, "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
     networks:
       home-apps:
         aliases: [commercial-review-api]
@@ -41,9 +45,29 @@ services:
         GIT_COMMIT: ${FRONTEND_GIT_COMMIT:-unknown}
         BUILT_AT: ${BUILT_AT:-}
     restart: unless-stopped
-    ports: ["127.0.0.1:${FRONTEND_PORT:-5006}:3000"]
-    networks: [home-apps]
+    healthcheck:
+      test: [CMD, node, -e, "require('net').connect(3000,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+    networks:
+      home-apps:
+        aliases: [commercial-review-frontend]
     depends_on: [api]
+  edge:
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5006}:8080"
+      - "127.0.0.1:${BACKEND_PORT:-5007}:8081"
+    volumes: ["./deploy/edge:/etc/nginx/conf.d:ro"]
+    read_only: true
+    tmpfs: ["/tmp", "/var/cache/nginx", "/var/run"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETGID, SETUID]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 32m
+    networks: [home-apps]
 networks:
   home-apps:
     external: true
