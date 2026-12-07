@@ -1,4 +1,4 @@
-﻿namespace Intercon.Application.Options;
+namespace Intercon.Application.Options;
 
 public class JwtTokenSettings
 {

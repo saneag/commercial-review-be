@@ -1,4 +1,4 @@
-﻿namespace Intercon.Infrastructure.Options;
+namespace Intercon.Infrastructure.Options;
 
 public class AzureBlobStorageSettings
 {

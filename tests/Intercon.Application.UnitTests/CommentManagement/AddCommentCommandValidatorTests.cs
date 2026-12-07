@@ -1,4 +1,4 @@
-﻿using FluentValidation.TestHelper;
+using FluentValidation.TestHelper;
 using Intercon.Application.Abstractions;
 using Intercon.Application.CommentsManagement.AddComment;
 using Intercon.Application.DataTransferObjects.Comment;

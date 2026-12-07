@@ -1,4 +1,4 @@
-﻿namespace Intercon.Application.DataTransferObjects.User;
+namespace Intercon.Application.DataTransferObjects.User;
 
 public class ResetPasswordRequest
 {

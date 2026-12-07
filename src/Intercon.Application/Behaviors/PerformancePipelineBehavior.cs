@@ -1,4 +1,4 @@
-﻿using Intercon.Application.Abstractions;
+using Intercon.Application.Abstractions;
 using Intercon.Application.PerformanceLogsManagement.GetPerformanceLogs;
 using MediatR;
 

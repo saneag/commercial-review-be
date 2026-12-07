@@ -1,4 +1,4 @@
-﻿namespace Intercon.Domain.Identity;
+namespace Intercon.Domain.Identity;
 
 public class Tokens
 {

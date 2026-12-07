@@ -20,21 +20,21 @@ namespace Intercon.Presentation.UnitTests
         {
             _mediatorMock = Substitute.For<IMediator>();
             _controller = new ReviewController(_mediatorMock);
-            
+
         }
 
         [Fact]
         public async Task GetAllReviews_ReturnsOkResult()
         {
             // Arrange
-            
+
 
             // Act
             await _controller.GetAllReviews(default);
 
             // Assert
             var result = await _mediatorMock.Received(1).Send(
-                Arg.Any<GetAllReviewsQuery>(), 
+                Arg.Any<GetAllReviewsQuery>(),
                 Arg.Any<CancellationToken>());
 
             Assert.NotNull(result);

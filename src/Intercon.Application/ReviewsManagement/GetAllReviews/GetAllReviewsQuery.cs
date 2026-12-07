@@ -1,4 +1,4 @@
-﻿using Intercon.Application.Abstractions;
+using Intercon.Application.Abstractions;
 using Intercon.Application.Extensions.Mappers;
 using Intercon.Domain.Enums;
 using MediatR;

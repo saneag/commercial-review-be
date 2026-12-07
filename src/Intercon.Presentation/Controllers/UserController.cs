@@ -1,4 +1,4 @@
-﻿using Intercon.Application.CustomExceptions;
+using Intercon.Application.CustomExceptions;
 using Intercon.Application.DataTransferObjects.User;
 using Intercon.Application.UsersManagement.DeleteUser;
 using Intercon.Application.UsersManagement.EditUser;
@@ -47,11 +47,11 @@ public class UserController(IMediator mediator) : BaseController
     public async Task<IActionResult> EditUser([FromForm] EditUserDto userToEdit, CancellationToken cancellationToken)
     {
         var currentUserId = HttpContext.User.GetUserId();
-        
+
         int? newLogoId = null!;
         if (userToEdit.Avatar is not null)
         {
-            var logoFileData = await mediator.Send(new UploadFileCommand(userToEdit.Avatar), cancellationToken) 
+            var logoFileData = await mediator.Send(new UploadFileCommand(userToEdit.Avatar), cancellationToken)
                                ?? throw new ValidationException("logo", "Can not upload image file");
 
             newLogoId = logoFileData.Id;

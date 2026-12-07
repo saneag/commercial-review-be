@@ -1,4 +1,4 @@
-﻿using Intercon.Application.DataTransferObjects.User;
+using Intercon.Application.DataTransferObjects.User;
 using Intercon.Application.ReviewsManagement.GetAllReviews;
 using Intercon.Application.ReviewsManagement.GetReviewDetails;
 using Intercon.Domain.Entities;

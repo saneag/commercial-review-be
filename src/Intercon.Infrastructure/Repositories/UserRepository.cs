@@ -11,7 +11,7 @@ namespace Intercon.Infrastructure.Repositories;
 
 public class UserRepository(
     InterconDbContext context,
-    UserManager<User> userManager) 
+    UserManager<User> userManager)
     : IUserRepository
 {
     public async Task<User?> GetUserByIdAsync(int id, CancellationToken cancellationToken)

@@ -1,4 +1,4 @@
-﻿using Intercon.Application.Abstractions;
+using Intercon.Application.Abstractions;
 using Intercon.Application.ReviewsManagement.CreateReview;
 using NSubstitute;
 
@@ -6,7 +6,7 @@ namespace Intercon.Application.UnitTests.ReviewManagement;
 
 public class CreateReviewCommandHandlerTests
 {
-    private static readonly CreateReviewCommand Command = 
+    private static readonly CreateReviewCommand Command =
         new(1, 1, new CreateReviewDto(5, "Great!", 1));
 
     private readonly CreateReviewCommandHandler _handler;

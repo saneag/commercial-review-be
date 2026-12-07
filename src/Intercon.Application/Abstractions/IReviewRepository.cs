@@ -1,4 +1,4 @@
-﻿using Intercon.Application.ReviewsManagement.CreateReview;
+using Intercon.Application.ReviewsManagement.CreateReview;
 using Intercon.Application.ReviewsManagement.EditReview;
 using Intercon.Domain.Entities;
 using Intercon.Domain.Pagination;

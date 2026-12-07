@@ -1,4 +1,4 @@
-﻿namespace Intercon.Application.DataTransferObjects.Business;
+namespace Intercon.Application.DataTransferObjects.Business;
 
 public record CreateImageDto(
     //string ContentType,

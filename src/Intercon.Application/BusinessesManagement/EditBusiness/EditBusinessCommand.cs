@@ -1,4 +1,4 @@
-﻿using Intercon.Application.Abstractions;
+using Intercon.Application.Abstractions;
 using Intercon.Application.Abstractions.Messaging;
 using Intercon.Application.CustomExceptions;
 using Intercon.Application.BusinessesManagement.DeleteBusinessGalleryPhoto;
@@ -15,10 +15,10 @@ using MediatR;
 namespace Intercon.Application.BusinessesManagement.EditBusiness;
 
 public sealed record EditBusinessCommand(
-        int CurrentUserId, 
-        int BusinessId, 
-        EditBusinessRequest Data, 
-        bool IsAdmin = false) 
+        int CurrentUserId,
+        int BusinessId,
+        EditBusinessRequest Data,
+        bool IsAdmin = false)
     : ICommand<BusinessDetailsDto?>;
 
 public sealed class EditBusinessCommandHandler(

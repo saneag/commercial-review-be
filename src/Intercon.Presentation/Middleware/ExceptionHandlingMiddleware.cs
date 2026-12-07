@@ -1,4 +1,4 @@
-﻿using Intercon.Application.CustomExceptions;
+using Intercon.Application.CustomExceptions;
 using Intercon.Application.Exceptions;
 using Microsoft.AspNetCore.Mvc;
 
@@ -71,28 +71,28 @@ public class ExceptionHandlingMiddleware
             AccountSuspendedException => Simple(StatusCodes.Status403Forbidden, "AccountSuspended", exception),
             ServiceUnavailableException => Simple(StatusCodes.Status503ServiceUnavailable, "ServiceUnavailable", exception),
             NotFoundException => Simple(StatusCodes.Status404NotFound, "NotFound", exception),
-            #if DEBUG
+#if DEBUG
             _ => new ExceptionDetails(
                 StatusCodes.Status500InternalServerError,
                 "ServerError",
                 "Server error",
                 "An unexpected error has occurred",
                 GetAllInheritExceptionsMessages(exception))
-            #else
+#else
             _ => new ExceptionDetails(
                 StatusCodes.Status500InternalServerError,
                 "ServerError",
                 "Server error",
                 "An unexpected error has occured",
                 null)
-            #endif
+#endif
         };
     }
 
     private static ExceptionDetails Simple(int status, string title, Exception exception) =>
         new(status, title, title, exception.Message, new object[] { new ValidationError(string.Empty, exception.Message) });
 
-    #if DEBUG
+#if DEBUG
     private static IEnumerable<object> GetAllInheritExceptionsMessages(Exception? exception)
     {
         var messages = new List<object>();
@@ -105,5 +105,5 @@ public class ExceptionHandlingMiddleware
 
         return messages;
     }
-    #endif
+#endif
 }

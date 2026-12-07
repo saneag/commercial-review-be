@@ -1,4 +1,4 @@
-﻿using Intercon.Domain.Abstractions;
+using Intercon.Domain.Abstractions;
 
 namespace Intercon.Domain.Entities;
 

@@ -1,4 +1,4 @@
-﻿using Intercon.Application.Abstractions;
+using Intercon.Application.Abstractions;
 using Intercon.Infrastructure.Options;
 using MailKit;
 using MailKit.Net.Smtp;
@@ -41,7 +41,7 @@ public class EmailService(
             return;
         }
 
-        var emailMessage = CreateEmailMessage(_emailSettings.Sender, recipientEmail, recipientName,  subject, message);
+        var emailMessage = CreateEmailMessage(_emailSettings.Sender, recipientEmail, recipientName, subject, message);
 
         _logger.LogInformation("Sending email with subject {Subject}", subject);
 

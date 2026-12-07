@@ -1,4 +1,4 @@
-﻿using Intercon.Application.Abstractions.Messaging;
+using Intercon.Application.Abstractions.Messaging;
 using Intercon.Application.PerformanceLogsManagement.GetPerformanceLogs;
 using Intercon.Domain.Entities;
 using MediatR;

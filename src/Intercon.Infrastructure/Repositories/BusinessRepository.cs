@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Intercon.Infrastructure.Repositories;
 
-public class BusinessRepository(InterconDbContext context) 
+public class BusinessRepository(InterconDbContext context)
     : IBusinessRepository
 {
     public async Task<Business?> GetBusinessByIdAsync(int id, CancellationToken cancellationToken)

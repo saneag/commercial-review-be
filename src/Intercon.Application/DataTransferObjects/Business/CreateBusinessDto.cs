@@ -1,4 +1,4 @@
-﻿using Intercon.Domain.ComplexTypes;
+using Intercon.Domain.ComplexTypes;
 using Intercon.Domain.Enums;
 using Microsoft.AspNetCore.Http;
 

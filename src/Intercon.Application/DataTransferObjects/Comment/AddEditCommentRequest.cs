@@ -1,4 +1,4 @@
-﻿namespace Intercon.Application.DataTransferObjects.Comment;
+namespace Intercon.Application.DataTransferObjects.Comment;
 
 public class AddEditCommentRequest
 {

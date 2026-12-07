@@ -1,4 +1,4 @@
-﻿using Intercon.Domain.Enums;
+using Intercon.Domain.Enums;
 using System.Security.Claims;
 
 namespace Intercon.Presentation.Extensions;

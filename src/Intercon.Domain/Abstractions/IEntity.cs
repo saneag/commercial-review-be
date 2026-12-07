@@ -1,4 +1,4 @@
-﻿namespace Intercon.Domain.Abstractions;
+namespace Intercon.Domain.Abstractions;
 
 public interface IEntity
 {

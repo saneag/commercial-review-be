@@ -1,4 +1,4 @@
-﻿using Intercon.Application.DataTransferObjects.User;
+using Intercon.Application.DataTransferObjects.User;
 
 namespace Intercon.Application.DataTransferObjects.Comment;
 

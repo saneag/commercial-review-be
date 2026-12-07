@@ -1,4 +1,4 @@
-﻿namespace Intercon.Application.CustomExceptions;
+namespace Intercon.Application.CustomExceptions;
 
 public class ValidationException : Exception
 {

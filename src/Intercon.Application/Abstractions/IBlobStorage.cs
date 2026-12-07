@@ -1,4 +1,4 @@
-﻿using Intercon.Application.DataTransferObjects.Files;
+using Intercon.Application.DataTransferObjects.Files;
 using Microsoft.AspNetCore.Http;
 
 namespace Intercon.Application.Abstractions;

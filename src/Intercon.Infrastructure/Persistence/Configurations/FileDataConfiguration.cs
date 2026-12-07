@@ -1,4 +1,4 @@
-﻿using Intercon.Domain.Entities;
+using Intercon.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

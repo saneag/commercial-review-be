@@ -1,4 +1,4 @@
-﻿namespace Intercon.Application.DataTransferObjects;
+namespace Intercon.Application.DataTransferObjects;
 
 public class PaginatedResponse<T>
 {

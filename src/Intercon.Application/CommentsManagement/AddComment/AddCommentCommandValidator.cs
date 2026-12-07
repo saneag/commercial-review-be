@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using Intercon.Application.Abstractions;
 
 namespace Intercon.Application.CommentsManagement.AddComment;

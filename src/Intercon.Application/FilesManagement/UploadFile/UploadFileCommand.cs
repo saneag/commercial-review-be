@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using Intercon.Application.Abstractions;
 using Intercon.Application.Abstractions.Messaging;
 using Intercon.Application.DataTransferObjects;

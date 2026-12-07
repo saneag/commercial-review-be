@@ -1,4 +1,4 @@
-﻿using Intercon.Domain.Entities;
+using Intercon.Domain.Entities;
 using Intercon.Domain.Pagination;
 
 namespace Intercon.Application.Abstractions;

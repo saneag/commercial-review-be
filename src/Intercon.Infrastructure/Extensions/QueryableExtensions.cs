@@ -1,4 +1,4 @@
-﻿using Intercon.Domain.Pagination;
+using Intercon.Domain.Pagination;
 using System.Linq.Expressions;
 
 namespace Intercon.Infrastructure.Extensions;

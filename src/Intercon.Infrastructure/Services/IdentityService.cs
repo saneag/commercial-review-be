@@ -1,4 +1,4 @@
-﻿using Intercon.Application.Abstractions;
+using Intercon.Application.Abstractions;
 using Intercon.Application.CustomExceptions;
 using Intercon.Application.Exceptions;
 using Intercon.Application.Options;

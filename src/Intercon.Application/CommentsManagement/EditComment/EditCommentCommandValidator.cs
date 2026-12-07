@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 
 namespace Intercon.Application.CommentsManagement.EditComment;
 

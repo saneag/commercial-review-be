@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using Intercon.Application.Abstractions;
 using Intercon.Application.Abstractions.Messaging;
 using Intercon.Application.DataTransferObjects.User;
@@ -46,7 +46,7 @@ $"{user.FirstName} {user.LastName}",
     }
 }
 
-public sealed class ResetPasswordCommandValidator: AbstractValidator<ResetPasswordCommand>
+public sealed class ResetPasswordCommandValidator : AbstractValidator<ResetPasswordCommand>
 {
     public ResetPasswordCommandValidator()
     {

@@ -1,4 +1,4 @@
-﻿namespace Intercon.Domain.Pagination;
+namespace Intercon.Domain.Pagination;
 
 public enum BusinessSortBy
 {

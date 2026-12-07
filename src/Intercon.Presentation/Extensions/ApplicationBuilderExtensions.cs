@@ -1,4 +1,4 @@
-﻿using Intercon.Infrastructure.Persistence;
+using Intercon.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace Intercon.Presentation.Extensions;

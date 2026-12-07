@@ -1,4 +1,4 @@
-﻿namespace Intercon.Application.CustomExceptions;
+namespace Intercon.Application.CustomExceptions;
 
 public record ExceptionDetails(
     int Status,

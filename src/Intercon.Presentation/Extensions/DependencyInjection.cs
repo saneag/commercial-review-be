@@ -1,4 +1,4 @@
-﻿using Intercon.Application.UsersManagement;
+using Intercon.Application.UsersManagement;
 using Intercon.Domain.Entities;
 using Intercon.Presentation.Filters;
 using Intercon.Infrastructure.Persistence;
@@ -84,7 +84,8 @@ public static class DependencyInjection
 
         JsonWebTokenHandler.DefaultInboundClaimTypeMap.Clear();
 
-        services.AddAuthentication(options => {
+        services.AddAuthentication(options =>
+        {
             options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
             options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
             options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -105,7 +106,8 @@ public static class DependencyInjection
                 IssuerSigningKey = new SymmetricSecurityKey(
                     Encoding.UTF8.GetBytes(symmetricSecurityKey!)
                 )
-                ,RoleClaimType = JwtClaimType.Role
+                ,
+                RoleClaimType = JwtClaimType.Role
             };
             options.Events = new JwtBearerEvents
             {

@@ -1,4 +1,4 @@
-﻿using Intercon.Application.Abstractions;
+using Intercon.Application.Abstractions;
 using Intercon.Application.Abstractions.Messaging;
 using Intercon.Application.CustomExceptions;
 using Intercon.Application.DataTransferObjects.User;
@@ -15,7 +15,7 @@ public sealed class LoginUserCommandHandler(IIdentityService identityService, IU
     {
         var userId = await userRepository.GetUserIdByEmailAsync(command.Data.Email, cancellationToken);
 
-        if (userId == 0) throw new ValidationException(new ValidationError[]{new ("Login","Bad credentials")});
+        if (userId == 0) throw new ValidationException(new ValidationError[] { new("Login", "Bad credentials") });
 
         var tokens = await identityService.LoginUserAsync(
             command.Data.Email,

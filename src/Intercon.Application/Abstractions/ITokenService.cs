@@ -1,4 +1,4 @@
-﻿using Intercon.Domain.Identity;
+using Intercon.Domain.Identity;
 
 namespace Intercon.Application.Abstractions;
 

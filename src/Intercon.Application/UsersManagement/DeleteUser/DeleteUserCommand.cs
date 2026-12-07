@@ -1,4 +1,4 @@
-﻿using Intercon.Application.Abstractions;
+using Intercon.Application.Abstractions;
 using Intercon.Application.Abstractions.Messaging;
 
 namespace Intercon.Application.UsersManagement.DeleteUser;
@@ -6,7 +6,7 @@ namespace Intercon.Application.UsersManagement.DeleteUser;
 public sealed record DeleteUserCommand(int Id) : ICommand;
 
 internal sealed class DeleteUserCommandHandler(
-    IUserRepository userRepository, 
+    IUserRepository userRepository,
     IBlobStorage blobStorage,
     IFileRepository fileRepository) : ICommandHandler<DeleteUserCommand>
 {

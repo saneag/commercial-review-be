@@ -76,7 +76,11 @@ public class ReportCommandTests
     private void OpenReport(ReportTargetType type, int targetId, int? businessId = null) =>
         _reports.GetByIdAsync(4, Arg.Any<CancellationToken>()).Returns(new Report
         {
-            Id = 4, TargetType = type, TargetId = targetId, BusinessId = businessId, Status = ReportStatus.Open
+            Id = 4,
+            TargetType = type,
+            TargetId = targetId,
+            BusinessId = businessId,
+            Status = ReportStatus.Open
         });
 
     [Fact]

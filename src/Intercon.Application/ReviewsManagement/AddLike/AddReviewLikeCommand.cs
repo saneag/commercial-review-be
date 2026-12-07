@@ -1,10 +1,10 @@
-﻿using Intercon.Application.Abstractions;
+using Intercon.Application.Abstractions;
 using Intercon.Application.Abstractions.Messaging;
 using Intercon.Domain.Enums;
 
 namespace Intercon.Application.ReviewsManagement.AddLike;
 
-public sealed record AddReviewLikeCommand(int BusinessId, int ReviewAuthorId, int CurrentUserId) 
+public sealed record AddReviewLikeCommand(int BusinessId, int ReviewAuthorId, int CurrentUserId)
     : ICommand<int>;
 
 internal sealed class AddReviewLikeCommandHandler(

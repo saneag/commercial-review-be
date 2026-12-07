@@ -69,7 +69,7 @@ public class BusinessController(IMediator mediator) : BaseController
         var currentUserId = HttpContext.User.GetUserId();
 
         var createdBusiness = await mediator.Send(
-            new CreateBusinessCommand(currentUserId, businessToAdd, HttpContext.User.IsAdminOrSuperAdmin()), 
+            new CreateBusinessCommand(currentUserId, businessToAdd, HttpContext.User.IsAdminOrSuperAdmin()),
             cancellationToken);
 
         return Ok(createdBusiness);

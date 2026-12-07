@@ -1,4 +1,4 @@
-﻿using Intercon.Application.DataTransferObjects.Files;
+using Intercon.Application.DataTransferObjects.Files;
 using Intercon.Domain.ComplexTypes;
 
 namespace Intercon.Application.DataTransferObjects.Business;

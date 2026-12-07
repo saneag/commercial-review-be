@@ -1,4 +1,4 @@
-﻿using Intercon.Domain.Enums;
+using Intercon.Domain.Enums;
 using Microsoft.AspNetCore.Identity;
 
 namespace Intercon.Domain.Entities;

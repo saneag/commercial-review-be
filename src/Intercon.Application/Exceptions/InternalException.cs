@@ -1,4 +1,4 @@
-﻿namespace Intercon.Application.Exceptions;
+namespace Intercon.Application.Exceptions;
 
 public class InternalException : BaseException
 {

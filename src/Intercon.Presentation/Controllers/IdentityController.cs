@@ -1,4 +1,4 @@
-﻿using Intercon.Application.DataTransferObjects.User;
+using Intercon.Application.DataTransferObjects.User;
 using Intercon.Application.DataTransferObjects;
 using Intercon.Application.UsersManagement.ChangePassword;
 using Intercon.Application.UsersManagement.ForgotPassword;

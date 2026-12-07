@@ -1,4 +1,4 @@
-﻿using Intercon.Application.DataTransferObjects.Comment;
+using Intercon.Application.DataTransferObjects.Comment;
 using Intercon.Application.DataTransferObjects.User;
 using Intercon.Domain.Entities;
 

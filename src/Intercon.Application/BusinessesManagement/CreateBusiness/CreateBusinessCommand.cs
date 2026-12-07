@@ -1,4 +1,4 @@
-﻿using Intercon.Application.Abstractions;
+using Intercon.Application.Abstractions;
 using Intercon.Application.Abstractions.Messaging;
 using Intercon.Application.DataTransferObjects;
 using Intercon.Application.DataTransferObjects.Business;
@@ -46,7 +46,7 @@ public sealed class CreateBusinessCommandHandler(
         };
 
         var businessId = await businessRepository.CreateBusinessAsync(business, cancellationToken);
-        
+
         if (business.Status == BusinessStatus.Pending)
         {
             await notifier.NotifyAdminsAsync(

@@ -1,4 +1,4 @@
-﻿using Intercon.Domain.Entities;
+using Intercon.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -24,7 +24,7 @@ public class InterconDbContext : IdentityDbContext<User, IdentityRole<int>, int>
     public virtual DbSet<RefreshToken> RefreshTokens { get; set; }
     public virtual DbSet<ResetPasswordCode> ResetPasswordCodes { get; set; }
     public virtual DbSet<PerformanceLog> PerformanceLogs { get; set; }
-    
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);

@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using Intercon.Domain.Abstractions;
 using Intercon.Domain.ComplexTypes;
 using Intercon.Domain.Enums;

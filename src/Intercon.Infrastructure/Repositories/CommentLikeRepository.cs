@@ -11,15 +11,15 @@ public class CommentLikeRepository(InterconDbContext dbContext) : ICommentLikeRe
 
     public async Task<int> GetLikesCount(int commentId, int userId)
     {
-        return await _dbContext.CommentLikes.CountAsync(cl => 
-            cl.CommentId == commentId && 
+        return await _dbContext.CommentLikes.CountAsync(cl =>
+            cl.CommentId == commentId &&
             cl.UserId == userId);
     }
 
     public async Task<int> Add(int commentId, int userId)
     {
         var existingLike = await _dbContext.CommentLikes.FirstOrDefaultAsync(cl =>
-            cl.CommentId == commentId && 
+            cl.CommentId == commentId &&
             cl.UserId == userId);
 
         if (existingLike != null)
@@ -39,8 +39,8 @@ public class CommentLikeRepository(InterconDbContext dbContext) : ICommentLikeRe
 
     public async Task<int> Delete(int commentId, int userId)
     {
-        var likeToRemove = await _dbContext.CommentLikes.FirstOrDefaultAsync(cl => 
-            cl.CommentId == commentId && 
+        var likeToRemove = await _dbContext.CommentLikes.FirstOrDefaultAsync(cl =>
+            cl.CommentId == commentId &&
             cl.UserId == userId);
 
         if (likeToRemove == null)

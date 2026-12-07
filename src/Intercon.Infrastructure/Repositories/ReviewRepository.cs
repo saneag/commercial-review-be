@@ -1,4 +1,4 @@
-﻿using Intercon.Application.Abstractions;
+using Intercon.Application.Abstractions;
 using Intercon.Application.ReviewsManagement.CreateReview;
 using Intercon.Application.ReviewsManagement.EditReview;
 using Intercon.Domain.Entities;
@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Intercon.Infrastructure.Repositories;
 
-public class ReviewRepository(InterconDbContext context) 
+public class ReviewRepository(InterconDbContext context)
     : IReviewRepository
 {
     public async Task<Review?> GetReviewDetailsAsync(int businessId, int authorId, CancellationToken cancellationToken)
@@ -50,7 +50,7 @@ public class ReviewRepository(InterconDbContext context)
         reviews = ApplySort(reviews, parameters.SortBy, parameters.SortDirection);
 
         return await PaginatedList<Review>.ToPagedList(
-            reviews, 
+            reviews,
             parameters.PageNumber,
             parameters.PageSize);
     }
@@ -89,13 +89,13 @@ public class ReviewRepository(InterconDbContext context)
     }
 
     public async Task<Review?> UpdateReviewAsync(
-        int businessId, 
-        int authorId, 
-        EditReviewDto newReviewData, 
+        int businessId,
+        int authorId,
+        EditReviewDto newReviewData,
         CancellationToken cancellationToken)
     {
         var reviewDb = await context.Reviews.FindAsync(
-            new object?[] { businessId, authorId }, 
+            new object?[] { businessId, authorId },
             cancellationToken: cancellationToken);
 
         if (reviewDb == null)
@@ -128,14 +128,14 @@ public class ReviewRepository(InterconDbContext context)
     public async Task DeleteReviewAsync(int businessId, int authorId, CancellationToken cancellationToken)
     {
         var reviewDb = await context.Reviews.FindAsync(
-            new object?[] { businessId, authorId }, 
+            new object?[] { businessId, authorId },
             cancellationToken: cancellationToken);
 
         if (reviewDb == null)
         {
             return;
         }
-        
+
         await context.Reviews
             .Where(x => x.BusinessId == businessId && x.AuthorId == authorId)
             .ExecuteDeleteAsync(cancellationToken);
@@ -194,7 +194,7 @@ public class ReviewRepository(InterconDbContext context)
         CancellationToken cancellationToken)
     {
         var business = await context.Businesses.FindAsync(
-            new object?[] { businessId }, 
+            new object?[] { businessId },
             cancellationToken: cancellationToken);
 
         if (business == null)

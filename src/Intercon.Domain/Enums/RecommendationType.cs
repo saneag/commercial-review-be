@@ -1,4 +1,4 @@
-﻿namespace Intercon.Domain.Enums;
+namespace Intercon.Domain.Enums;
 
 public enum RecommendationType
 {

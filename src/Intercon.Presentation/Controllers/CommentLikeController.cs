@@ -1,4 +1,4 @@
-﻿using Intercon.Application.CommentsManagement.AddLike;
+using Intercon.Application.CommentsManagement.AddLike;
 using Intercon.Application.CommentsManagement.DeleteLike;
 using Intercon.Application.CustomExceptions;
 using Intercon.Presentation.Extensions;

@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using Intercon.Application.Behaviors;
 using Microsoft.Extensions.DependencyInjection;
 

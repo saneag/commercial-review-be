@@ -1,4 +1,4 @@
-﻿using FluentValidation.TestHelper;
+using FluentValidation.TestHelper;
 using Intercon.Application.Abstractions;
 using Intercon.Application.BusinessesManagement.CreateBusiness;
 using Intercon.Application.DataTransferObjects.Business;
@@ -36,12 +36,12 @@ public class CreateBusinessCommandValidatorTests
         var command = new CreateBusinessCommand(
             UserId: 0,
             Data: new CreateBusinessDto(
-                "Title", 
-                "ShortDescription", 
-                null, 
-                null, 
-                null, 
-                new Address(), 
+                "Title",
+                "ShortDescription",
+                null,
+                null,
+                null,
+                new Address(),
                 BusinessCategory.Bakery
             )
         );
