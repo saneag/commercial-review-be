@@ -34,11 +34,10 @@ internal sealed class ForgotPasswordCommandHandler(
         {
             var resetPasswordCode = await identityService.GenerateResetPasswordCodeAsync(user.Id);
 
-            await emailService.SendEmailAsync(
+            await emailService.SendPasswordResetCodeAsync(
                 user.Email,
                 $"{user.FirstName} {user.LastName}",
-                "Reset Password",
-                $"Your reset password code: {resetPasswordCode}. Use it on reset password page to reset your password.");
+                resetPasswordCode);
         }
         catch (Exception exception)
         {

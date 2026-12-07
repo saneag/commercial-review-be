@@ -38,11 +38,9 @@ internal sealed class ResetPasswordCommandHandler(UserManager<User> userManager,
         await identityService.DeleteResetPasswordCodesAsync(user.Id);
         await identityService.LogoutUserAsync(user.Id, cancellationToken);
 
-        await emailService.SendEmailAsync(
+        await emailService.SendPasswordResetSuccessAsync(
             user.Email,
-$"{user.FirstName} {user.LastName}",
-            "Reset password success",
-            "Your password was successfully reseated");
+            $"{user.FirstName} {user.LastName}");
     }
 }
 

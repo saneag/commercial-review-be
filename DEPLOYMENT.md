@@ -124,7 +124,8 @@ sudo journalctl --no-pager -o cat "_SYSTEMD_INVOCATION_ID=$RUN"
 
 Email password reset requires SMTP settings in server `.env` using
 `EmailSettings__MailServer`, `EmailSettings__MailPort`, `EmailSettings__Sender`,
-`EmailSettings__SenderName` and `EmailSettings__Password`. Port 465 uses implicit TLS and any
+`EmailSettings__SenderName` and `EmailSettings__Password`. Set `EmailSettings__WebUrl` to the
+public frontend origin so emails show the logo and a button back to the app. Port 465 uses implicit TLS and any
 other port (for example 587) uses STARTTLS. Production uses a Gmail account with an app
 password (`smtp.gmail.com:465`). Registration/login do not require SMTP. The legacy demo
 seeder is disabled.
