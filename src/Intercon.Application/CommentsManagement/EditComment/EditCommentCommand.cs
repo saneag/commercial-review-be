@@ -21,9 +21,14 @@ internal sealed class EditCommentCommandHandler : ICommandHandler<EditCommentCom
     {
         var comment = await _commentRepository.GetByIdAsync(request.CommentDto.Id, cancellationToken);
 
-        if (comment is null || comment.AuthorId != request.CommentDto.AuthorId)
+        if (comment is null)
         {
             throw new NotFoundException(nameof(Comment));
+        }
+
+        if (comment.AuthorId != request.CommentDto.AuthorId)
+        {
+            throw new ForbiddenException("You are not the author of this comment");
         }
 
         comment.Text = request.CommentDto.Text;

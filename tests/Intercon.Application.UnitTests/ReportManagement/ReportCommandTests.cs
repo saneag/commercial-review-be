@@ -203,7 +203,7 @@ public class ReportCommandTests
 
         await handler.Handle(new DeleteCommentCommand(
             new DeleteCommentRequest { Id = 8, CurrentUserId = 1, CurrentUserRole = Role.Admin }), default);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => handler.Handle(new DeleteCommentCommand(
+        await Assert.ThrowsAsync<ForbiddenException>(() => handler.Handle(new DeleteCommentCommand(
             new DeleteCommentRequest { Id = 8, CurrentUserId = 1, CurrentUserRole = Role.Businessman }), default));
 
         await comments.Received(1).DeleteAsync(Arg.Any<int>(), Arg.Any<CancellationToken>());

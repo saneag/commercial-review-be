@@ -1,6 +1,7 @@
 using Intercon.Application.Abstractions;
 using Intercon.Application.Abstractions.Messaging;
 using Intercon.Application.DataTransferObjects.Comment;
+using Intercon.Application.Exceptions;
 using Intercon.Domain.Enums;
 
 namespace Intercon.Application.CommentsManagement.DeleteComment;
@@ -25,7 +26,7 @@ internal sealed class DeleteCommentCommandHandler(
         if (comment.AuthorId != userId
             && userRole is not (Role.Admin or Role.SuperAdmin))
         {
-            throw new InvalidOperationException("You are not the author of this comment");
+            throw new ForbiddenException("You are not the author of this comment");
         }
 
         await commentRepository.DeleteAsync(comment.Id, cancellationToken);
